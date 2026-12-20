@@ -30,7 +30,8 @@ typedef struct __attribute__((packed)) {
 
 static volatile sig_atomic_t g_run = 1;
 static uint16_t *g_fb = NULL;
-static uint16_t *g_rle_buf = NULL; /* worst-case 2*w*h u16 + 4 header u16 */
+#define RLE_MAX_U16 (96 * 1024) /* 192 KB buffer (typical desktop frame is 20-45 KB) */
+static uint16_t *g_rle_buf = NULL;
 static int g_udp_fd = -1;
 static struct sockaddr_in g_udp_dst;
 static char g_pin[16] = "1923";
@@ -165,6 +166,7 @@ static size_t encode_fb_rle(int step)
                 run_len++;
             } else {
                 if (run_len > 0) {
+                    if (out_i + 2 >= RLE_MAX_U16) return out_i * sizeof(uint16_t);
                     g_rle_buf[out_i++] = run_len;
                     g_rle_buf[out_i++] = run_px;
                 }
@@ -173,7 +175,7 @@ static size_t encode_fb_rle(int step)
             }
         }
     }
-    if (run_len > 0) {
+    if (run_len > 0 && out_i + 2 < RLE_MAX_U16) {
         g_rle_buf[out_i++] = run_len;
         g_rle_buf[out_i++] = run_px;
     }
@@ -270,8 +272,8 @@ int main(int argc, char **argv)
     g_fb = (uint16_t *)mmap(NULL, FB_BYTES, PROT_READ, MAP_SHARED, fbfd, 0);
     if (g_fb == MAP_FAILED) { perror("mmap /dev/fb0"); return 1; }
 
-    /* Max RLE output size for 800x480 worst case = 800*480*4 + 8 bytes -> use 1.6MB cap (typical < 60KB) */
-    g_rle_buf = (uint16_t *)malloc((FB_W * FB_H * 2 + 8) * sizeof(uint16_t));
+    /* 192 KB RLE output buffer (saves >1.3 MB RAM on ESP32-S31!) */
+    g_rle_buf = (uint16_t *)malloc(RLE_MAX_U16 * sizeof(uint16_t));
     if (!g_rle_buf) { perror("malloc rle"); return 1; }
 
     g_udp_fd = socket(AF_INET, SOCK_DGRAM, 0);
