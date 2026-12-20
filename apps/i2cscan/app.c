@@ -90,7 +90,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
     void *box = sdk->make_panel(body, -100, 224, 0x080607, 8);
     sdk->set_scrollable(box, true);
     st->out_lbl = sdk->make_label(box, "Scanning...", 0xF8FAFC, 12);
-    sdk->set_size(st->out_lbl, -100, 0);
+    sdk->set_size(st->out_lbl, -100, 200);
 
     do_scan(st);
     return st;
