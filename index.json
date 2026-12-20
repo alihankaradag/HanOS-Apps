@@ -15,7 +15,7 @@
                      "size_kb":  6,
                      "description":  "Fast Obsidian & Crimson calculator plugin for HanOS.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hancalc.hap",
-                     "sha256":  "58d9e649194d1962b1f40570a8f1f19c269cb40de25ffcd8f56904d4a5141bfa"
+                     "sha256":  "ec967834102bcffee19961221bdf1d31315e673d6ee97459f5dd7c95dbaef50c"
                  },
                  {
                      "id":  "handesk",
@@ -29,7 +29,7 @@
                      "size_kb":  10,
                      "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "1bab9f1ec5959fc644d33fdc31872d07e4a38f98b1db25c298724ac72494c8c6"
+                     "sha256":  "511170a96d9f0ba048bdda6526905eeb849dabfadd2997cc44d5551b1fd946ed"
                  },
                  {
                      "id":  "i2cscan",
@@ -43,7 +43,7 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "6e3d6890b547658c0bb531e94385bca14034c8d71dd1bc1c8d261c441b72c3de"
+                     "sha256":  "997822fc02b6858cc6b317f02dda981327f4bee11ee68a8852740dd1df2846ed"
                  }
              ]
 }

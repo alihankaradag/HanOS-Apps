@@ -38,10 +38,10 @@ static void refresh_ui(desk_state_t *st)
     st->sdk->set_label_text(st->pin_lbl, pbuf);
 
     if (st->running) {
-        st->sdk->set_label_text(st->status_lbl, "STATUS: ONLINE — Open URL in PC/Phone browser");
+        st->sdk->set_label_text(st->status_lbl, "STATUS: ONLINE - Open URL in PC/Phone browser");
         st->sdk->set_btn_color(st->toggle_btn, 0x166534);
     } else {
-        st->sdk->set_label_text(st->status_lbl, "STATUS: STOPPED — Tap Start to share desktop");
+        st->sdk->set_label_text(st->status_lbl, "STATUS: STOPPED - Tap Start to share desktop");
         st->sdk->set_btn_color(st->toggle_btn, 0xB91C1C);
     }
 }
@@ -50,8 +50,9 @@ static void on_timer(void *ud) { refresh_ui((desk_state_t *)ud); }
 
 static void start_daemon(desk_state_t *st)
 {
-    char cmd[320];
+    char cmd[480];
     snprintf(cmd, sizeof(cmd),
+             "nft list chain inet filter input 2>/dev/null | grep -q 'dport 8080' || nft insert rule inet filter input tcp dport 8080 accept 2>/dev/null; "
              "killall handeskd 2>/dev/null; nohup '%s/handeskd' --pin '%s' --port 8080 </dev/null >/tmp/handeskd.log 2>&1 &",
              st->app_dir, st->pin);
     st->sdk->run_cmd(cmd, NULL, 0);
