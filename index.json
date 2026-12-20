@@ -1,0 +1,49 @@
+{
+    "schema":  1,
+    "abi":  1,
+    "repo":  "alihankaradag/HanOS-Apps",
+    "apps":  [
+                 {
+                     "id":  "hancalc",
+                     "name":  "HanCalc",
+                     "version":  "1.0.0",
+                     "type":  "plugin",
+                     "category":  "Utility",
+                     "icon":  "calc",
+                     "color":  "0xB45309",
+                     "min_abi":  1,
+                     "size_kb":  6,
+                     "description":  "Fast Obsidian & Crimson calculator plugin for HanOS.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hancalc.hap",
+                     "sha256":  "6d4e9f34f61ae6babcd4ab59924c2db7efb5bfe2263401875a11cf576bb0989b"
+                 },
+                 {
+                     "id":  "handesk",
+                     "name":  "HanDesk",
+                     "version":  "1.0.0",
+                     "type":  "service",
+                     "category":  "Remote",
+                     "icon":  "desk",
+                     "color":  "0xDC2626",
+                     "min_abi":  1,
+                     "size_kb":  10,
+                     "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
+                     "sha256":  "88d5ef491758ddb39982a2711fa5e8bf332dc7f87a2b16e8787b1c6aeecd6b84"
+                 },
+                 {
+                     "id":  "i2cscan",
+                     "name":  "I2C Scan",
+                     "version":  "1.0.0",
+                     "type":  "plugin",
+                     "category":  "Hardware",
+                     "icon":  "chip",
+                     "color":  "0x0F766E",
+                     "min_abi":  1,
+                     "size_kb":  3,
+                     "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
+                     "sha256":  "2591197d4a10b1c63e11383c099eeb5f9a0b09e69ef193184580dfec8e169573"
+                 }
+             ]
+}

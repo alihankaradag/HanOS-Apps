@@ -1,0 +1,14 @@
+{
+  "id": "handesk",
+  "name": "HanDesk",
+  "version": "1.0.0",
+  "type": "service",
+  "category": "Remote",
+  "entry": "app.so",
+  "icon": "desk",
+  "color": "0xDC2626",
+  "min_abi": 1,
+  "width": 410,
+  "height": 290,
+  "description": "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi."
+}

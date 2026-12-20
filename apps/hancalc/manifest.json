@@ -1,0 +1,14 @@
+{
+  "id": "hancalc",
+  "name": "HanCalc",
+  "version": "1.0.0",
+  "type": "plugin",
+  "category": "Utility",
+  "entry": "app.so",
+  "icon": "calc",
+  "color": "0xB45309",
+  "min_abi": 1,
+  "width": 276,
+  "height": 334,
+  "description": "Fast Obsidian & Crimson calculator plugin for HanOS."
+}

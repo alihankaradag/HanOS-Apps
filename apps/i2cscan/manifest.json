@@ -1,0 +1,14 @@
+{
+  "id": "i2cscan",
+  "name": "I2C Scan",
+  "version": "1.0.0",
+  "type": "plugin",
+  "category": "Hardware",
+  "entry": "app.so",
+  "icon": "chip",
+  "color": "0x0F766E",
+  "min_abi": 1,
+  "width": 440,
+  "height": 320,
+  "description": "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID."
+}
