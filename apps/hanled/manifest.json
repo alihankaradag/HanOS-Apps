@@ -1,0 +1,14 @@
+{
+  "id": "hanled",
+  "name": "HanLED",
+  "version": "1.0.0",
+  "type": "plugin",
+  "category": "Hardware",
+  "entry": "app.so",
+  "icon": "led",
+  "color": "0xD97706",
+  "min_abi": 1,
+  "win_w": 440,
+  "win_h": 290,
+  "description": "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1."
+}
