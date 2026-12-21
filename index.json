@@ -15,7 +15,7 @@
                      "size_kb":  6,
                      "description":  "Fast Obsidian & Crimson calculator plugin for HanOS.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hancalc.hap",
-                     "sha256":  "ec1e9379ec40181575ef0a09e8609a2461c47eb96772f482114f2bb56a6f3565"
+                     "sha256":  "3749b4e7a0c0231c45e92a28418d5a483995514f017901d5bb67d2eedee422fb"
                  },
                  {
                      "id":  "handesk",
@@ -29,7 +29,7 @@
                      "size_kb":  10,
                      "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "3475695a52b281d76abdd92c66fe4d65fc3d1186f147971eaad93f1df900b9e7"
+                     "sha256":  "acdaf24fb72e76a5f8c3b123ac009cbfb872761d17acb2f1ff7eb2340e789af4"
                  },
                  {
                      "id":  "hanled",
@@ -43,7 +43,7 @@
                      "size_kb":  4,
                      "description":  "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap",
-                     "sha256":  "38515e9597e67a66b6451094d4e4aad0a292822a88ef76c9bcc6b00fe30d4eaa"
+                     "sha256":  "8b9d043e4e81f845d5353089a0e3b4f485b7a0d89dbf5da093dc991d28cdf3d7"
                  },
                  {
                      "id":  "i2cscan",
@@ -57,7 +57,7 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "98740a7983e4d937b90ff30b0b6d9b17fb481e322ced678617ba58138878bb2e"
+                     "sha256":  "1e73996c904456999bca324077292403ebea7d3ac41e17a5c2197333f9704240"
                  }
              ]
 }

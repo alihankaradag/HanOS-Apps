@@ -34,7 +34,7 @@ static uint16_t *g_fb = NULL;
 static uint16_t *g_rle_buf = NULL;
 static int g_udp_fd = -1;
 static struct sockaddr_in g_udp_dst;
-static char g_pin[16] = "1923";
+static char g_pin[16] = "0607";
 
 static void on_sig(int s) { (void)s; g_run = 0; }
 

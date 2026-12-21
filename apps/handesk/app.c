@@ -89,7 +89,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
     if (!st) return NULL;
     st->sdk = sdk;
     snprintf(st->app_dir, sizeof(st->app_dir), "%s", app_dir ? app_dir : "/root/HanOS/apps/handesk");
-    strcpy(st->pin, "1923");
+    strcpy(st->pin, "0607");
 
     sdk->set_flex_col(body, 8);
 
@@ -104,7 +104,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
     sdk->set_size(st->url_lbl, -100, 22);
     sdk->set_text_align(st->url_lbl, 1);
 
-    st->pin_lbl = sdk->make_label(hero, "PIN:  1923", 0xF59E0B, 24);
+    st->pin_lbl = sdk->make_label(hero, "PIN:  0607", 0xF59E0B, 24);
     sdk->set_size(st->pin_lbl, -100, 32);
     sdk->set_text_align(st->pin_lbl, 1);
 
