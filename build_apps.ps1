@@ -118,6 +118,7 @@ with tarfile.open(out, 'w:gz', format=tarfile.USTAR_FORMAT) as tf:
         type        = $meta.type
         category    = $meta.category
         icon        = $meta.icon
+        hidden      = [bool]$meta.hidden
         color       = $meta.color
         min_abi     = [int]$meta.min_abi
         size_kb     = $sizeKb
