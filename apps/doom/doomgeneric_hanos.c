@@ -404,6 +404,17 @@ void DG_DrawFrame(void)
         }
     }
     poll_inputs();
+
+    static uint32_t fcnt = 0;
+    static uint64_t fwin = 0;
+    fcnt++;
+    uint64_t t = now_ms();
+    if (fwin == 0) fwin = t;
+    else if (t - fwin >= 2000ULL) {
+        fprintf(stderr, "DOOM FPS: %u\n", (unsigned)((fcnt * 1000ULL) / (t - fwin)));
+        fcnt = 0;
+        fwin = t;
+    }
 }
 
 void DG_SleepMs(uint32_t ms)
@@ -431,9 +442,26 @@ void DG_SetWindowTitle(const char *title)
     (void)title;
 }
 
+/* Custom compact doomgeneric_Create: saves 128 KB by allocating 16-bit RGB565 screen buffer */
+pixel_t *DG_ScreenBuffer = NULL;
+extern int myargc;
+extern char **myargv;
+void M_FindResponseFile(void);
+void D_DoomMain(void);
+
+void doomgeneric_Create(int argc, char **argv)
+{
+    myargc = argc;
+    myargv = argv;
+    M_FindResponseFile();
+    DG_ScreenBuffer = (pixel_t *)malloc(DOOMGENERIC_RESX * DOOMGENERIC_RESY * 2);
+    DG_Init();
+    D_DoomMain();
+}
+
 int main(int argc, char **argv)
 {
-    static char *def_argv[] = {"doom", "-iwad", "doom1.wad", "-mb", "3", "-gfxmode", "rgb565", NULL};
+    static char *def_argv[] = {"doom", "-iwad", "doom1.wad", "-mb", "1", "-gfxmode", "rgb565", NULL};
     if (argc <= 1) {
         doomgeneric_Create(7, def_argv);
     } else {

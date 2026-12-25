@@ -6,16 +6,16 @@
                  {
                      "id":  "doom",
                      "name":  "DOOM",
-                     "version":  "1.1.0",
+                     "version":  "1.1.3",
                      "type":  "fullscreen",
                      "category":  "Game",
                      "icon":  "play",
                      "color":  "0xB91C1C",
                      "min_abi":  1,
-                     "size_kb":  1924,
+                     "size_kb":  1899,
                      "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with on-screen Touch Pad, USB/BT Keyboard & Gamepad.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap",
-                     "sha256":  "d860038effd9afee2e653346fa321878152c4a972830341a64ee5638bcd119a6"
+                     "sha256":  "3602d0eb644726ea246ad6b5450e4d27c6cddd31ea24f899db50862541f1e872"
                  },
                  {
                      "id":  "game2048",
@@ -29,7 +29,7 @@
                      "size_kb":  6,
                      "description":  "Obsidian & Gold 2048 puzzle with Touch, Keyboard (Arrows/WASD) and USB/BT Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/game2048.hap",
-                     "sha256":  "3063ec64fcb400d6979f281041b776a4dde3cb107594a4e0fb9004ecdad89a55"
+                     "sha256":  "3c047ced6988b84eabf32919853d9a886f89dab2169d5a3079966cf45d68a37b"
                  },
                  {
                      "id":  "handesk",
@@ -43,7 +43,7 @@
                      "size_kb":  10,
                      "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "5610b5ca60ee4b7fd4e74b4271059a500ef521ef9b778a666c5be78190e2791f"
+                     "sha256":  "3c1c293e37f3e8e6a2e28c0ad221cf6253a1d4baeabbc68e3d131ece1ece4451"
                  },
                  {
                      "id":  "hanled",
@@ -57,7 +57,7 @@
                      "size_kb":  4,
                      "description":  "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap",
-                     "sha256":  "74c829c89f8020c2a026eb67b98b454639a167ead10246ed1dd2ae3a7e4a89c1"
+                     "sha256":  "66de05172b50799bc7cdc91baa6d04b1968fb3b80e825de632a6e310ed25d2b9"
                  },
                  {
                      "id":  "i2cscan",
@@ -71,7 +71,7 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "65c545620f8006cafe481a184e4499aa2352a46128f8942ccb7c72a03ed4bd27"
+                     "sha256":  "b2e85fd1ac6bc13c5ff3ac9e726d1d71cd950fff51994eaf7a11c2d52bb8bac0"
                  }
              ]
 }

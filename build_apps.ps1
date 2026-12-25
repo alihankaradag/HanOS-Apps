@@ -55,14 +55,15 @@ foreach ($dir in (Get-ChildItem (Join-Path $Root "apps") -Directory | Sort-Objec
             "p_switch.c","p_telept.c","p_tick.c","p_user.c","r_bsp.c","r_data.c","r_draw.c","r_main.c","r_plane.c",
             "r_segs.c","r_sky.c","r_things.c","sha1.c","sounds.c","statdump.c","st_lib.c","st_stuff.c","s_sound.c",
             "tables.c","v_video.c","wi_stuff.c","w_checksum.c","w_file.c","w_main.c","w_wad.c","z_zone.c",
-            "w_file_stdc.c","i_input.c","i_video.c","doomgeneric.c"
+            "i_input.c","i_video.c"
         ) | ForEach-Object { Join-Path $dgDir $_ }
         $soundC = Join-Path $dir.FullName "i_sound_hanos.c"
+        $wadC   = Join-Path $dir.FullName "w_file_hanos.c"
         $outDoom = Join-Path $stage "doom"
-        $dgArgs = @("cc", "-target", "riscv32-linux-musl", "-mcpu=$Cpu", "-O3", "-dynamic",
+        $dgArgs = @("cc", "-target", "riscv32-linux-musl", "-mcpu=$Cpu", "-Os", "-dynamic",
                     "-Wl,--dynamic-linker=/lib/ld-musl-riscv32-sf.so.1", "-s",
                     "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200", "-DNORMALUNIX", "-DLINUX", "-D_DEFAULT_SOURCE",
-                    "-Wno-everything", "-I", $dgDir) + $dgSrcs + @($soundC, $doomC, "-lpthread", "-lm", "-o", $outDoom)
+                    "-Wno-everything", "-I", $dgDir) + $dgSrcs + @($wadC, $soundC, $doomC, "-lpthread", "-lm", "-o", $outDoom)
         & $Zig @dgArgs
         if ($LASTEXITCODE -ne 0) { throw "Failed building DOOM" }
         $wadSrc = Join-Path $dir.FullName "doom1.wad"

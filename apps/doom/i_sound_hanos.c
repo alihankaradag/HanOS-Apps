@@ -289,7 +289,7 @@ int I_StartSound(sfxinfo_t *sfxinfo, int channel, int vol, int sep)
     if (lump < 0) return -1;
     int lumplen = W_LumpLength(lump);
     if (lumplen <= 8) return -1;
-    const uint8_t *data = (const uint8_t *)W_CacheLumpNum(lump, PU_STATIC);
+    const uint8_t *data = (const uint8_t *)W_CacheLumpNum(lump, PU_SOUND);
     if (!data) return -1;
     /* DOOM DMX SFX header: u16 fmt(3), u16 rate(11025), u32 samples */
     uint16_t fmt = (uint16_t)(data[0] | (data[1] << 8));
