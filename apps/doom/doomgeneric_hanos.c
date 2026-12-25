@@ -461,7 +461,7 @@ void doomgeneric_Create(int argc, char **argv)
 
 int main(int argc, char **argv)
 {
-    static char *def_argv[] = {"doom", "-iwad", "doom1.wad", "-mb", "1", "-gfxmode", "rgb565", NULL};
+    static char *def_argv[] = {"doom", "-iwad", "doom1.wad", "-kb", "1440", "-gfxmode", "rgb565", NULL};
     if (argc <= 1) {
         doomgeneric_Create(7, def_argv);
     } else {

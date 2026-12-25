@@ -70,6 +70,25 @@ foreach ($dir in (Get-ChildItem (Join-Path $Root "apps") -Directory | Sort-Objec
         if (Test-Path $wadSrc) { Copy-Item $wadSrc (Join-Path $stage "doom1.wad") }
     }
 
+    $nesC = Join-Path $dir.FullName "osd_hanos.c"
+    if (Test-Path $nesC) {
+        $nfDir = Join-Path $Root "third_party\nofrendo\components\nofrendo"
+        $nfSrcs = Get-ChildItem -Path $nfDir -Recurse -Filter "*.c" | ForEach-Object { $_.FullName }
+        $outNes = Join-Path $stage "nes"
+        $nfArgs = @("cc", "-target", "riscv32-linux-musl", "-mcpu=$Cpu", "-Os", "-dynamic",
+                    "-Wl,--dynamic-linker=/lib/ld-musl-riscv32-sf.so.1", "-s",
+                    "-DNES_VISIBLE_HEIGHT=240", "-Wno-everything",
+                    "-I", $nfDir,
+                    "-I", (Join-Path $nfDir "cpu"),
+                    "-I", (Join-Path $nfDir "libsnss"),
+                    "-I", (Join-Path $nfDir "nes"),
+                    "-I", (Join-Path $nfDir "sndhrdw"),
+                    "-I", (Join-Path $nfDir "mappers")) + $nfSrcs + @($nesC, "-lpthread", "-lm", "-o", $outNes)
+        & $Zig @nfArgs
+        if ($LASTEXITCODE -ne 0) { throw "Failed building NES emulator" }
+        Get-ChildItem -Path $dir.FullName -Filter "*.nes" | ForEach-Object { Copy-Item $_.FullName (Join-Path $stage $_.Name) }
+    }
+
     $hapPath = Join-Path $DistDir "$id.hap"
     if (Test-Path $hapPath) { Remove-Item -Force $hapPath }
 

@@ -1,0 +1,14 @@
+{
+  "id": "nes",
+  "name": "NES",
+  "version": "1.0.0",
+  "type": "fullscreen",
+  "category": "Game",
+  "entry": "nes",
+  "icon": "nes",
+  "color": "0xDC2626",
+  "min_abi": 1,
+  "width": 512,
+  "height": 400,
+  "description": "60 FPS Nintendo NES emulator with 8-bit ES8389 sound, Touch/Keyboard/Gamepad controls & built-in .nes ROM selector (/root/Games/NES)."
+}
