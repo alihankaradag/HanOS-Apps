@@ -13,8 +13,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "d_event.h"
 #include "doomgeneric.h"
 #include "doomkeys.h"
+#include "i_sound.h"
 
 #define FB_W 800
 #define FB_H 480
@@ -37,6 +39,9 @@ static bool      g_tdown = false;
 
 static int       g_kbd_fds[4] = {-1, -1, -1, -1};
 static int       g_kbd_cnt = 0;
+static int       g_mouse_fds[4] = {-1, -1, -1, -1};
+static int       g_mouse_cnt = 0;
+static int       g_mouse_btns = 0;
 static int       g_js_fd = -1;
 static uint64_t  g_t0_ms = 0;
 
@@ -82,7 +87,6 @@ static const touch_btn_t g_tbtns[8] = {
 };
 static int g_active_tbtn = -1;
 
-/* Minimal crisp 5x7 uppercase bitmap font for touch bar labels */
 static const uint8_t *glyph5x7(char c)
 {
     static const uint8_t sp[7] = {0,0,0,0,0,0,0};
@@ -168,11 +172,10 @@ static unsigned char map_linux_key(uint16_t code)
         case KEY_LEFTCTRL: case KEY_RIGHTCTRL: case KEY_F: return KEY_FIRE;
         case KEY_SPACE: case KEY_E: return KEY_USE;
         case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT: return KEY_RSHIFT;
+        case KEY_LEFTALT:   case KEY_RIGHTALT:   return KEY_RALT;
         case KEY_TAB:       return KEY_TAB;
         case KEY_BACKSPACE: return KEY_BACKSPACE;
-        case KEY_Y:         return 'y';
-        case KEY_N:         return 'n';
-        case KEY_Q:         return 'q';
+        case KEY_Y: return 'y'; case KEY_N: return 'n'; case KEY_Q: return 'q';
         case KEY_1: return '1'; case KEY_2: return '2'; case KEY_3: return '3';
         case KEY_4: return '4'; case KEY_5: return '5'; case KEY_6: return '6';
         case KEY_7: return '7';
@@ -183,6 +186,12 @@ static unsigned char map_linux_key(uint16_t code)
 static bool test_bit_ul(const unsigned long *arr, int bit)
 {
     return (arr[bit / (8 * sizeof(unsigned long))] & (1UL << (bit % (8 * sizeof(unsigned long))))) != 0;
+}
+
+static void clean_exit(void)
+{
+    I_ShutdownSound();
+    exit(0);
 }
 
 static void poll_inputs(void)
@@ -225,12 +234,8 @@ static void poll_inputs(void)
                 }
                 g_active_tbtn = hit;
                 if (hit >= 0) {
-                    if (g_tbtns[hit].is_exit) {
-                        exit(0);
-                    }
-                    if (g_tbtns[hit].key) {
-                        push_doom_key(1, g_tbtns[hit].key);
-                    }
+                    if (g_tbtns[hit].is_exit) clean_exit();
+                    if (g_tbtns[hit].key) push_doom_key(1, g_tbtns[hit].key);
                 }
                 draw_touch_bar(g_active_tbtn);
             }
@@ -248,7 +253,43 @@ static void poll_inputs(void)
         }
     }
 
-    /* 3. USB / Bluetooth Gamepad (/dev/input/js0) */
+    /* 3. USB Mouse (smooth FPS turning via REL_X + Left=FIRE + Right=USE) */
+    if (g_mouse_cnt > 0) {
+        int dx = 0;
+        bool m_changed = false;
+        for (int i = 0; i < g_mouse_cnt; i++) {
+            struct input_event ev;
+            while (read(g_mouse_fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+                if (ev.type == EV_REL && ev.code == REL_X) {
+                    dx += ev.value;
+                    m_changed = true;
+                } else if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
+                    if (ev.code == BTN_LEFT) {
+                        if (ev.value) g_mouse_btns |= 1; else g_mouse_btns &= ~1;
+                        push_doom_key(ev.value, KEY_FIRE);
+                        m_changed = true;
+                    } else if (ev.code == BTN_RIGHT) {
+                        if (ev.value) g_mouse_btns |= 2; else g_mouse_btns &= ~2;
+                        push_doom_key(ev.value, KEY_USE);
+                        m_changed = true;
+                    } else if (ev.code == BTN_MIDDLE) {
+                        push_doom_key(ev.value, KEY_ENTER);
+                    }
+                }
+            }
+        }
+        if (m_changed && dx != 0) {
+            event_t mev;
+            mev.type = ev_mouse;
+            mev.data1 = g_mouse_btns;
+            mev.data2 = dx * 8;
+            mev.data3 = 0;
+            mev.data4 = 0;
+            D_PostEvent(&mev);
+        }
+    }
+
+    /* 4. USB / Bluetooth Gamepad (/dev/input/js0) */
     if (g_js_fd >= 0) {
         static int ax = 0, ay = 0;
         struct js_event je;
@@ -275,7 +316,7 @@ static void poll_inputs(void)
                     }
                 }
             } else if (t == JS_EVENT_BUTTON) {
-                if (je.number == 0)      push_doom_key(je.value, KEY_FIRE);
+                if (je.number == 0) push_doom_key(je.value, KEY_FIRE);
                 else if (je.number == 1 || je.number == 2) push_doom_key(je.value, KEY_USE);
                 else if (je.number == 7) push_doom_key(je.value, KEY_ENTER);
                 else if (je.number == 6) push_doom_key(je.value, KEY_ESCAPE);
@@ -316,21 +357,30 @@ void DG_Init(void)
         if (ioctl(g_touch_fd, EVIOCGABS(ABS_Y), &ay) == 0 && ay.maximum > 0) g_abs_max_y = ay.maximum;
     }
 
-    for (int i = 1; i <= 12 && g_kbd_cnt < 4; i++) {
+    for (int i = 1; i <= 15; i++) {
         char p[32];
         snprintf(p, sizeof(p), "/dev/input/event%d", i);
         int fd = open(p, O_RDONLY | O_NONBLOCK);
         if (fd < 0) continue;
         unsigned long evb[2] = {0};
+        unsigned long relb[2] = {0};
         unsigned long kb[(KEY_MAX / (8 * sizeof(unsigned long))) + 2];
         memset(kb, 0, sizeof(kb));
-        if (ioctl(fd, EVIOCGBIT(0, sizeof(evb)), evb) >= 0 && test_bit_ul(evb, EV_KEY) &&
-            ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
-            test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
-            g_kbd_fds[g_kbd_cnt++] = fd;
-        } else {
-            close(fd);
+        bool used = false;
+        if (ioctl(fd, EVIOCGBIT(0, sizeof(evb)), evb) >= 0) {
+            if (test_bit_ul(evb, EV_REL) && g_mouse_cnt < 4 &&
+                ioctl(fd, EVIOCGBIT(EV_REL, sizeof(relb)), relb) >= 0 &&
+                test_bit_ul(relb, REL_X) && test_bit_ul(relb, REL_Y)) {
+                g_mouse_fds[g_mouse_cnt++] = fd;
+                used = true;
+            } else if (test_bit_ul(evb, EV_KEY) && g_kbd_cnt < 4 &&
+                       ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
+                       test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
+                g_kbd_fds[g_kbd_cnt++] = fd;
+                used = true;
+            }
         }
+        if (!used) close(fd);
     }
 
     g_js_fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
@@ -340,16 +390,15 @@ void DG_DrawFrame(void)
 {
     if (!g_fb || !DG_ScreenBuffer) return;
 
-    /* Fast 2x integer upscale: 320x200 XRGB8888 -> 640x400 RGB565 on /dev/fb0 */
-    const uint32_t *src = (const uint32_t *)DG_ScreenBuffer;
+    /* Zero-conversion 2x RGB565 upscale: DOOM renders natively in -gfxmode rgb565! */
+    const uint16_t *src = (const uint16_t *)DG_ScreenBuffer;
     for (int y = 0; y < 200; y++) {
         uint32_t *dst0 = (uint32_t *)(g_fb + (VIEW_Y + y * 2) * g_fb_stride_px + VIEW_X);
         uint32_t *dst1 = (uint32_t *)(g_fb + (VIEW_Y + y * 2 + 1) * g_fb_stride_px + VIEW_X);
-        const uint32_t *srow = src + y * 320;
+        const uint16_t *srow = src + y * 320;
         for (int x = 0; x < 320; x++) {
             uint32_t p = srow[x];
-            uint32_t c565 = ((p & 0x00F80000U) >> 8) | ((p & 0x0000FC00U) >> 5) | ((p & 0x000000F8U) >> 3);
-            uint32_t pair = c565 | (c565 << 16);
+            uint32_t pair = p | (p << 16);
             dst0[x] = pair;
             dst1[x] = pair;
         }
@@ -359,7 +408,7 @@ void DG_DrawFrame(void)
 
 void DG_SleepMs(uint32_t ms)
 {
-    usleep(ms * 1000U);
+    if (ms > 0) usleep(ms * 1000U);
 }
 
 uint32_t DG_GetTicksMs(void)
@@ -384,9 +433,9 @@ void DG_SetWindowTitle(const char *title)
 
 int main(int argc, char **argv)
 {
-    static char *def_argv[] = {"doom", "-iwad", "doom1.wad", "-mb", "4", NULL};
+    static char *def_argv[] = {"doom", "-iwad", "doom1.wad", "-mb", "3", "-gfxmode", "rgb565", NULL};
     if (argc <= 1) {
-        doomgeneric_Create(5, def_argv);
+        doomgeneric_Create(7, def_argv);
     } else {
         doomgeneric_Create(argc, argv);
     }
