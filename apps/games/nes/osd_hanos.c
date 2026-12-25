@@ -51,10 +51,10 @@ struct hanos_audio_buf { uint64_t data_ptr; uint32_t length; uint32_t written; }
 #define FB_W         800
 #define FB_H         480
 #define VIEW_W       512
-#define VIEW_H       400  /* 200 visible lines x2 (crops 12px NTSC overscan top/bottom) */
+#define VIEW_H       428  /* Full 224 visible NTSC/PAL NES lines (8..231) scaled cleanly */
 #define VIEW_X       144
-#define VIEW_Y       6
-#define BAR_Y        414
+#define VIEW_Y       2
+#define BAR_Y        432
 
 /* Bitmask of NES 8 buttons */
 #define BTN_UP     (1 << 0)
@@ -99,12 +99,19 @@ static uint32_t  g_pal_pair[256];
 static uint8_t  *g_rom_data = NULL;
 static size_t    g_rom_size = 0;
 
-/* Audio state */
+/* Audio state (threaded ring-buffer -> zero DMA underrun & soft anti-clipping) */
+#define AUD_RB_SZ    4096U
+#define AUD_RB_MASK  (AUD_RB_SZ - 1U)
 static int       g_aud_fd = -1;
 static int       g_i2c_fd = -1;
 static void    (*g_audio_cb)(void *buffer, int length) = NULL;
 static int16_t   g_aud_mono[320];
-static int16_t   g_aud_stereo[640];
+static int16_t   g_aud_rb[AUD_RB_SZ];
+static volatile uint32_t g_rb_w = 0;
+static volatile uint32_t g_rb_r = 0;
+static pthread_t g_aud_thr;
+static volatile int g_aud_run = 0;
+static int       g_y_lut[VIEW_H];
 
 /* 60Hz Timer thread */
 static pthread_t g_tmr_thr;
@@ -129,15 +136,15 @@ typedef struct {
 } tbtn_t;
 
 static const tbtn_t g_tbtns[9] = {
-    { 10, BAR_Y + 4,  88, BAR_Y + 58, "<",    0x2104, 0x630C, BTN_LEFT,   0},
-    { 94, BAR_Y + 4, 172, BAR_Y + 58, "^",    0x2104, 0x630C, BTN_UP,     0},
-    {178, BAR_Y + 4, 256, BAR_Y + 58, "v",    0x2104, 0x630C, BTN_DOWN,   0},
-    {262, BAR_Y + 4, 340, BAR_Y + 58, ">",    0x2104, 0x630C, BTN_RIGHT,  0},
-    {354, BAR_Y + 4, 434, BAR_Y + 58, "SEL",  0x18E3, 0x528A, BTN_SELECT, 0},
-    {440, BAR_Y + 4, 520, BAR_Y + 58, "ST",   0x18E3, 0x528A, BTN_START,  0},
-    {534, BAR_Y + 4, 616, BAR_Y + 58, "B",    0xA000, 0xF800, BTN_B,      0},
-    {622, BAR_Y + 4, 704, BAR_Y + 58, "A",    0xC800, 0xFB20, BTN_A,      0},
-    {714, BAR_Y + 4, 790, BAR_Y + 58, "EXIT", 0x5000, 0xD800, 0,          1},
+    { 10, BAR_Y + 2,  88, BAR_Y + 44, "<",    0x2104, 0x630C, BTN_LEFT,   0},
+    { 94, BAR_Y + 2, 172, BAR_Y + 44, "^",    0x2104, 0x630C, BTN_UP,     0},
+    {178, BAR_Y + 2, 256, BAR_Y + 44, "v",    0x2104, 0x630C, BTN_DOWN,   0},
+    {262, BAR_Y + 2, 340, BAR_Y + 44, ">",    0x2104, 0x630C, BTN_RIGHT,  0},
+    {354, BAR_Y + 2, 434, BAR_Y + 44, "SEL",  0x18E3, 0x528A, BTN_SELECT, 0},
+    {440, BAR_Y + 2, 520, BAR_Y + 44, "ST",   0x18E3, 0x528A, BTN_START,  0},
+    {534, BAR_Y + 2, 616, BAR_Y + 44, "B",    0xA000, 0xF800, BTN_B,      0},
+    {622, BAR_Y + 2, 704, BAR_Y + 44, "A",    0xC800, 0xFB20, BTN_A,      0},
+    {714, BAR_Y + 2, 790, BAR_Y + 44, "EXIT", 0x5000, 0xD800, 0,          1},
 };
 
 /* Minimal 5x7 font for touch buttons & ROM picker */
@@ -255,6 +262,43 @@ static int es_wr(int fd, uint8_t reg, uint8_t val) { uint8_t b[2] = {reg, val}; 
 static int es_rd(int fd, uint8_t reg, uint8_t *v) { if (write(fd, &reg, 1) != 1) return -1; return (read(fd, v, 1) == 1) ? 0 : -1; }
 static int es_upd(int fd, uint8_t reg, uint8_t m, uint8_t v) { uint8_t c = 0; if (es_rd(fd, reg, &c) < 0) return -1; return es_wr(fd, reg, (uint8_t)((c & ~m) | (v & m))); }
 
+static void *audio_thread_fn(void *arg)
+{
+    (void)arg;
+    int16_t stereo[320 * 2];
+    int16_t last_s = 0;
+    while (g_aud_run && g_aud_fd >= 0) {
+        uint32_t avail = g_rb_w - g_rb_r;
+        /* Keep latency tight (< ~80 ms) if video got ahead */
+        if (avail > 1600U) {
+            g_rb_r = g_rb_w - 640U;
+            avail = 640U;
+        }
+        for (int i = 0; i < 320; i++) {
+            int16_t s = 0;
+            if (g_rb_r != g_rb_w) {
+                s = g_aud_rb[g_rb_r & AUD_RB_MASK];
+                g_rb_r++;
+                last_s = s;
+            } else {
+                /* Gentle decay to 0 on brief underrun -> avoids clicks/pops */
+                last_s = (int16_t)((last_s * 7) / 8);
+                s = last_s;
+            }
+            stereo[i * 2]     = s;
+            stereo[i * 2 + 1] = s;
+        }
+        struct hanos_audio_buf req;
+        req.data_ptr = (uint64_t)(uintptr_t)stereo;
+        req.length   = (uint32_t)sizeof(stereo);
+        req.written  = 0;
+        if (ioctl(g_aud_fd, HANOS_AUDIO_IOC_WRITE, &req) < 0) {
+            usleep(10000);
+        }
+    }
+    return NULL;
+}
+
 static void audio_init_hw(void)
 {
     g_aud_fd = open("/dev/hanos_audio", O_RDWR);
@@ -306,10 +350,22 @@ static void audio_init_hw(void)
     es_wr(fd, 0x48, (uint8_t)(95 << 1)); es_wr(fd, 0x46, vreg); es_wr(fd, 0x47, vreg);
     es_upd(fd, 0x20, 0x03, 0x00); es_upd(fd, 0x40, 0x03, 0x00);
     uint32_t pa = 1; (void)ioctl(g_aud_fd, HANOS_AUDIO_IOC_PA, &pa);
+
+    g_rb_w = g_rb_r = 0;
+    g_aud_run = 1;
+    pthread_attr_t aa;
+    pthread_attr_init(&aa);
+    pthread_attr_setstacksize(&aa, 24576);
+    if (pthread_create(&g_aud_thr, &aa, audio_thread_fn, NULL) != 0) g_aud_run = 0;
+    pthread_attr_destroy(&aa);
 }
 
 static void audio_stop_hw(void)
 {
+    if (g_aud_run) {
+        g_aud_run = 0;
+        pthread_join(g_aud_thr, NULL);
+    }
     if (g_aud_fd >= 0) {
         uint32_t pa = 0;
         (void)ioctl(g_aud_fd, HANOS_AUDIO_IOC_PA, &pa);
@@ -569,33 +625,35 @@ static void vid_blit_fn(bitmap_t *bmp, int n, rect_t *r)
 {
     (void)n; (void)r;
     if (g_fb && bmp) {
-        /* Blit 256x200 centered (crop 12px top/bottom overscan) 2x -> 512x400 RGB565 */
-        int y_off = (NES_VISIBLE_HEIGHT > 200) ? ((NES_VISIBLE_HEIGHT - 200) / 2) : 0;
-        for (int y = 0; y < 200; y++) {
-            const uint8_t *srow = bmp->line[y + y_off];
-            uint32_t *dst0 = (uint32_t *)(g_fb + (VIEW_Y + y * 2) * g_fb_stride_px + VIEW_X);
-            uint32_t *dst1 = (uint32_t *)(g_fb + (VIEW_Y + y * 2 + 1) * g_fb_stride_px + VIEW_X);
-            for (int x = 0; x < 256; x++) {
-                uint32_t pair = g_pal_pair[srow[x]];
-                dst0[x] = pair;
-                dst1[x] = pair;
+        /* Blit full 224 visible NES lines (8..231) cleanly into 512x428 RGB565 */
+        int prev_sy = -1;
+        for (int dy = 0; dy < VIEW_H; dy++) {
+            int sy = g_y_lut[dy];
+            uint32_t *dst = (uint32_t *)(g_fb + (VIEW_Y + dy) * g_fb_stride_px + VIEW_X);
+            if (sy == prev_sy && dy > 0) {
+                memcpy(dst, g_fb + (VIEW_Y + dy - 1) * g_fb_stride_px + VIEW_X, VIEW_W * 2);
+            } else {
+                const uint8_t *srow = bmp->line[sy];
+                for (int x = 0; x < 256; x++) dst[x] = g_pal_pair[srow[x]];
+                prev_sy = sy;
             }
         }
     }
 
-    if (g_audio_cb && g_aud_fd >= 0) {
-        int nsamp = (int)(NES_SR / 60U); /* 266 samples @ 16 kHz */
+    if (g_audio_cb && g_aud_run) {
+        /* Exact 16000/60 = 266.67 samples/frame (266,267,267 pattern) -> zero pitch drift */
+        static int frac = 0;
+        int nsamp = 266 + ((frac < 2) ? 1 : 0);
+        frac = (frac + 1) % 3;
         g_audio_cb(g_aud_mono, nsamp);
+        uint32_t w = g_rb_w;
         for (int i = 0; i < nsamp; i++) {
-            int16_t s = g_aud_mono[i];
-            g_aud_stereo[i * 2]     = s;
-            g_aud_stereo[i * 2 + 1] = s;
+            /* Gentle 44% gain avoids 8-bit square-wave speaker clipping */
+            int32_t s = ((int32_t)g_aud_mono[i] * 7) >> 4;
+            g_aud_rb[w & AUD_RB_MASK] = (int16_t)s;
+            w++;
         }
-        struct hanos_audio_buf req;
-        req.data_ptr = (uint64_t)(uintptr_t)g_aud_stereo;
-        req.length = (uint32_t)(nsamp * 4);
-        req.written = 0;
-        (void)ioctl(g_aud_fd, HANOS_AUDIO_IOC_WRITE, &req);
+        g_rb_w = w;
     }
 }
 
@@ -745,6 +803,10 @@ int osd_makesnapname(char *fn, int len) { (void)fn; (void)len; return -1; }
 int osd_init(void)
 {
     init_fb_and_inputs();
+    for (int dy = 0; dy < VIEW_H; dy++) {
+        g_y_lut[dy] = 8 + (dy * 224) / VIEW_H;
+        if (g_y_lut[dy] >= NES_VISIBLE_HEIGHT) g_y_lut[dy] = NES_VISIBLE_HEIGHT - 1;
+    }
     if (g_fb) {
         fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(9, 7, 9));
         fb_fill_rect(VIEW_X - 2, VIEW_Y - 2, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, rgb565(220, 38, 38));
