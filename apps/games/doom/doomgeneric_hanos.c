@@ -13,6 +13,14 @@
 #include <time.h>
 #include <unistd.h>
 
+/* Preserve Linux evdev keycodes before doomkeys.h redefines KEY_ENTER/TAB/BACKSPACE */
+enum {
+    EV_KEY_ENTER     = KEY_ENTER,
+    EV_KEY_KPENTER   = KEY_KPENTER,
+    EV_KEY_TAB       = KEY_TAB,
+    EV_KEY_BACKSPACE = KEY_BACKSPACE,
+};
+
 #include "d_event.h"
 #include "doomgeneric.h"
 #include "doomkeys.h"
@@ -164,7 +172,7 @@ static uint64_t now_ms(void)
 static unsigned char map_linux_key(uint16_t code)
 {
     switch (code) {
-        case KEY_ENTER: case KEY_KPENTER: return KEY_ENTER;
+        case EV_KEY_ENTER: case EV_KEY_KPENTER: return KEY_ENTER;
         case KEY_ESC:       return KEY_ESCAPE;
         case KEY_LEFT:  case KEY_A: return KEY_LEFTARROW;
         case KEY_RIGHT: case KEY_D: return KEY_RIGHTARROW;
@@ -174,8 +182,8 @@ static unsigned char map_linux_key(uint16_t code)
         case KEY_SPACE: case KEY_E: return KEY_USE;
         case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT: return KEY_RSHIFT;
         case KEY_LEFTALT:   case KEY_RIGHTALT:   return KEY_RALT;
-        case KEY_TAB:       return KEY_TAB;
-        case KEY_BACKSPACE: return KEY_BACKSPACE;
+        case EV_KEY_TAB:       return KEY_TAB;
+        case EV_KEY_BACKSPACE: return KEY_BACKSPACE;
         case KEY_Y: return 'y'; case KEY_N: return 'n'; case KEY_Q: return 'q';
         case KEY_1: return '1'; case KEY_2: return '2'; case KEY_3: return '3';
         case KEY_4: return '4'; case KEY_5: return '5'; case KEY_6: return '6';
@@ -271,7 +279,7 @@ static void poll_inputs(void)
                     }
                 } else if (test_bit_ul(evb, EV_KEY) &&
                            ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
-                           test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
+                           test_bit_ul(kb, KEY_A) && test_bit_ul(kb, EV_KEY_ENTER)) {
                     for (int s = 0; s < 4; s++) {
                         if (g_kbd_fds[s] < 0) { g_kbd_fds[s] = fd; g_kbd_ev[s] = idx; used = true; break; }
                     }
