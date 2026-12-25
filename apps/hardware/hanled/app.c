@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../sdk/hanos_sdk.h"
+#include "hanos_sdk.h"
 
 typedef struct {
     const hanos_sdk_t *sdk;

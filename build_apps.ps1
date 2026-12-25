@@ -16,9 +16,9 @@ New-Item -ItemType Directory -Force -Path $StageRoot | Out-Null
 
 $AppsList = @()
 
-foreach ($dir in (Get-ChildItem (Join-Path $Root "apps") -Directory | Sort-Object Name)) {
-    $manifestPath = Join-Path $dir.FullName "manifest.json"
-    if (-not (Test-Path $manifestPath)) { continue }
+foreach ($mf in (Get-ChildItem (Join-Path $Root "apps") -Recurse -Filter "manifest.json" | Sort-Object FullName)) {
+    $dir = $mf.Directory
+    $manifestPath = $mf.FullName
 
     $meta = Get-Content -Raw $manifestPath | ConvertFrom-Json
     $id = $meta.id

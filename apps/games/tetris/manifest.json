@@ -1,0 +1,14 @@
+{
+  "id": "tetris",
+  "name": "Tetris",
+  "version": "1.0.0",
+  "type": "plugin",
+  "category": "Game",
+  "entry": "app.so",
+  "icon": "tetris",
+  "color": "0x7C3AED",
+  "min_abi": 1,
+  "width": 368,
+  "height": 392,
+  "description": "Classic falling-blocks puzzle with ghost piece, Next preview, high score, Touch, USB/BT Keyboard & Gamepad support."
+}

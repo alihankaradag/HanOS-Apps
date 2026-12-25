@@ -6,16 +6,16 @@
                  {
                      "id":  "doom",
                      "name":  "DOOM",
-                     "version":  "1.1.4",
+                     "version":  "1.1.5",
                      "type":  "fullscreen",
                      "category":  "Game",
                      "icon":  "doom",
                      "color":  "0xB91C1C",
                      "min_abi":  1,
-                     "size_kb":  1899,
+                     "size_kb":  1900,
                      "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with on-screen Touch Pad, USB/BT Keyboard & Gamepad.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap",
-                     "sha256":  "c7816729a1764434e28d8f22fb6fd81a7c337577608ce3a4d7a1decda627d3e7"
+                     "sha256":  "946978bae1a3c91545c32dc2290d9ef0385c87cfa177fce57672a360a8889306"
                  },
                  {
                      "id":  "game2048",
@@ -29,21 +29,35 @@
                      "size_kb":  6,
                      "description":  "Obsidian & Gold 2048 puzzle with Touch, Keyboard (Arrows/WASD) and USB/BT Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/game2048.hap",
-                     "sha256":  "3b8b1c86a6ca1982e62e04a9708ed6f8dbbc94c43c56a5b0543822973f52b4b2"
+                     "sha256":  "a7d5415270c2d809a3265aebff80c90bc749af47c9fe52b72b8f61150273bf90"
                  },
                  {
-                     "id":  "handesk",
-                     "name":  "RemoteDesk",
-                     "version":  "1.1.0",
-                     "type":  "service",
-                     "category":  "Remote",
-                     "icon":  "desk",
+                     "id":  "nes",
+                     "name":  "NES",
+                     "version":  "1.0.1",
+                     "type":  "fullscreen",
+                     "category":  "Game",
+                     "icon":  "nes",
                      "color":  "0xDC2626",
                      "min_abi":  1,
-                     "size_kb":  10,
-                     "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
-                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "79e838ba90860d84d7060e2387d0eef65a413191db1141e12c9cbc7e8d0d7fef"
+                     "size_kb":  101,
+                     "description":  "60 FPS Nintendo NES emulator with 8-bit ES8389 sound, Touch/Keyboard/Gamepad controls & built-in .nes ROM selector (/root/Games/NES).",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/nes.hap",
+                     "sha256":  "260b105a6e70e87ddc04e99a3ce6ca473c31df44098842d71c6c522af141e4e9"
+                 },
+                 {
+                     "id":  "tetris",
+                     "name":  "Tetris",
+                     "version":  "1.0.0",
+                     "type":  "plugin",
+                     "category":  "Game",
+                     "icon":  "tetris",
+                     "color":  "0x7C3AED",
+                     "min_abi":  1,
+                     "size_kb":  7,
+                     "description":  "Classic falling-blocks puzzle with ghost piece, Next preview, high score, Touch, USB/BT Keyboard & Gamepad support.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/tetris.hap",
+                     "sha256":  "d15fb2be474600eaddc72e27cf70262db262c2140ad974a972b3b33aecf95dfe"
                  },
                  {
                      "id":  "hanled",
@@ -57,7 +71,7 @@
                      "size_kb":  4,
                      "description":  "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap",
-                     "sha256":  "a707d511b4144ce8fb57ecd2b3316c405e8e68df3fad510c7b91fe47c7256c5e"
+                     "sha256":  "34624b33817d4d80b108c6486f366d35205d8bbc224eea0460a899c5b4c6eee2"
                  },
                  {
                      "id":  "i2cscan",
@@ -71,21 +85,21 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "b0f46f6dc421fcf1b00332c85a699ea00cd8db12c07552e11d17a881f6162fea"
+                     "sha256":  "66b5f3e4e9542086947aa54651636d0637936d6749f28e54a3c8dcd68be360d3"
                  },
                  {
-                     "id":  "nes",
-                     "name":  "NES",
-                     "version":  "1.0.0",
-                     "type":  "fullscreen",
-                     "category":  "Game",
-                     "icon":  "nes",
+                     "id":  "handesk",
+                     "name":  "RemoteDesk",
+                     "version":  "1.1.0",
+                     "type":  "service",
+                     "category":  "Remote",
+                     "icon":  "desk",
                      "color":  "0xDC2626",
                      "min_abi":  1,
-                     "size_kb":  100,
-                     "description":  "60 FPS Nintendo NES emulator with 8-bit ES8389 sound, Touch/Keyboard/Gamepad controls & built-in .nes ROM selector (/root/Games/NES).",
-                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/nes.hap",
-                     "sha256":  "fe127b198228c38864cb728b2d4e05762f6fc390147c931c0d6ea3d6743e3b5e"
+                     "size_kb":  10,
+                     "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
+                     "sha256":  "0a0434a5afdee71572756686e5e098ef37b782fe23b33c395fc18f36b33f2507"
                  }
              ]
 }

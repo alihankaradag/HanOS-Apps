@@ -7,7 +7,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include "../../sdk/hanos_sdk.h"
+#include "hanos_sdk.h"
 
 #define G_UP    0
 #define G_DOWN  1

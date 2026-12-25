@@ -78,8 +78,16 @@ static int       g_tx = 0, g_ty = 0;
 static int       g_tdown = 0;
 
 static int       g_kbd_fds[4] = {-1, -1, -1, -1};
-static int       g_kbd_cnt = 0;
+static int       g_kbd_ev[4]  = {-1, -1, -1, -1};
 static int       g_js_fd = -1;
+static uint64_t  g_last_scan_ms = 0;
+
+static uint64_t nes_now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000ULL);
+}
 
 static int       g_touch_mask = 0;
 static int       g_kbd_mask = 0;
@@ -323,6 +331,36 @@ static int test_bit_ul(const unsigned long *arr, int bit)
     return (arr[bit / (8 * sizeof(unsigned long))] & (1UL << (bit % (8 * sizeof(unsigned long))))) != 0;
 }
 
+static void rescan_hotplug_inputs(int force)
+{
+    uint64_t now = nes_now_ms();
+    if (!force && g_last_scan_ms != 0 && (now - g_last_scan_ms) < 1200ULL) return;
+    g_last_scan_ms = now;
+
+    for (int idx = 1; idx <= 15; idx++) {
+        int already = 0;
+        for (int s = 0; s < 4; s++) {
+            if (g_kbd_fds[s] >= 0 && g_kbd_ev[s] == idx) { already = 1; break; }
+        }
+        if (already) continue;
+        char p[32]; snprintf(p, sizeof(p), "/dev/input/event%d", idx);
+        int fd = open(p, O_RDONLY | O_NONBLOCK);
+        if (fd < 0) continue;
+        unsigned long evb[2] = {0}, kb[(KEY_MAX / (8 * sizeof(unsigned long))) + 2];
+        memset(kb, 0, sizeof(kb));
+        int used = 0;
+        if (ioctl(fd, EVIOCGBIT(0, sizeof(evb)), evb) >= 0 && test_bit_ul(evb, EV_KEY) &&
+            ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
+            test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
+            for (int s = 0; s < 4; s++) {
+                if (g_kbd_fds[s] < 0) { g_kbd_fds[s] = fd; g_kbd_ev[s] = idx; used = 1; break; }
+            }
+        }
+        if (!used) close(fd);
+    }
+    if (g_js_fd < 0) g_js_fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
+}
+
 static void init_fb_and_inputs(void)
 {
     if (!g_fb) {
@@ -347,21 +385,7 @@ static void init_fb_and_inputs(void)
             if (ioctl(g_touch_fd, EVIOCGABS(ABS_Y), &ay) == 0 && ay.maximum > 0) g_abs_max_y = ay.maximum;
         }
     }
-    if (g_kbd_cnt == 0) {
-        for (int i = 1; i <= 15 && g_kbd_cnt < 4; i++) {
-            char p[32]; snprintf(p, sizeof(p), "/dev/input/event%d", i);
-            int fd = open(p, O_RDONLY | O_NONBLOCK);
-            if (fd < 0) continue;
-            unsigned long evb[2] = {0}, kb[(KEY_MAX / (8 * sizeof(unsigned long))) + 2];
-            memset(kb, 0, sizeof(kb));
-            if (ioctl(fd, EVIOCGBIT(0, sizeof(evb)), evb) >= 0 && test_bit_ul(evb, EV_KEY) &&
-                ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
-                test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
-                g_kbd_fds[g_kbd_cnt++] = fd;
-            } else close(fd);
-        }
-    }
-    if (g_js_fd < 0) g_js_fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
+    rescan_hotplug_inputs(1);
 }
 
 /* ==================== BUILT-IN RETRO NES ROM PICKER ==================== */
@@ -451,17 +475,27 @@ static int pick_rom_interactive(char *out_path, size_t out_sz)
                     }
                 }
             }
-            for (int k = 0; k < g_kbd_cnt; k++) {
+            rescan_hotplug_inputs(0);
+            for (int k = 0; k < 4; k++) {
+                if (g_kbd_fds[k] < 0) continue;
                 struct input_event ev;
-                while (read(g_kbd_fds[k], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-                    if (ev.type == EV_KEY && ev.value == 1) {
-                        if (ev.code == KEY_ESC) return 0;
-                        if (ev.code == KEY_UP && cnt > 0) { sel = (sel + cnt - 1) % cnt; wait = 999; }
-                        if (ev.code == KEY_DOWN && cnt > 0) { sel = (sel + 1) % cnt; wait = 999; }
-                        if ((ev.code == KEY_ENTER || ev.code == KEY_SPACE) && cnt > 0) {
-                            snprintf(out_path, out_sz, "%s", paths[sel]);
-                            return 1;
+                for (;;) {
+                    ssize_t n = read(g_kbd_fds[k], &ev, sizeof(ev));
+                    if (n == (ssize_t)sizeof(ev)) {
+                        if (ev.type == EV_KEY && ev.value == 1) {
+                            if (ev.code == KEY_ESC) return 0;
+                            if (ev.code == KEY_UP && cnt > 0) { sel = (sel + cnt - 1) % cnt; wait = 999; }
+                            if (ev.code == KEY_DOWN && cnt > 0) { sel = (sel + 1) % cnt; wait = 999; }
+                            if ((ev.code == KEY_ENTER || ev.code == KEY_SPACE) && cnt > 0) {
+                                snprintf(out_path, out_sz, "%s", paths[sel]);
+                                return 1;
+                            }
                         }
+                    } else {
+                        if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                            close(g_kbd_fds[k]); g_kbd_fds[k] = -1; g_kbd_ev[k] = -1;
+                        }
+                        break;
                     }
                 }
             }
@@ -611,28 +645,39 @@ void osd_getinput(void)
         }
     }
 
-    /* 2. Keyboard */
-    for (int i = 0; i < g_kbd_cnt; i++) {
+    rescan_hotplug_inputs(0);
+
+    /* 2. Keyboard (USB + BT hotplug) */
+    for (int i = 0; i < 4; i++) {
+        if (g_kbd_fds[i] < 0) continue;
         struct input_event ev;
-        while (read(g_kbd_fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-            if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
-                if (ev.code == KEY_ESC && ev.value == 1) clean_exit();
-                int bit = 0;
-                switch (ev.code) {
-                    case KEY_UP:    case KEY_W: bit = BTN_UP; break;
-                    case KEY_DOWN:  case KEY_S: bit = BTN_DOWN; break;
-                    case KEY_LEFT:  case KEY_A: bit = BTN_LEFT; break;
-                    case KEY_RIGHT: case KEY_D: bit = BTN_RIGHT; break;
-                    case KEY_Z: case KEY_SPACE: case KEY_J: bit = BTN_A; break;
-                    case KEY_X: case KEY_LEFTCTRL: case KEY_K: bit = BTN_B; break;
-                    case KEY_ENTER: case KEY_KPENTER: bit = BTN_START; break;
-                    case KEY_RIGHTSHIFT: case KEY_TAB: bit = BTN_SELECT; break;
-                    default: break;
+        for (;;) {
+            ssize_t n = read(g_kbd_fds[i], &ev, sizeof(ev));
+            if (n == (ssize_t)sizeof(ev)) {
+                if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
+                    if (ev.code == KEY_ESC && ev.value == 1) clean_exit();
+                    int bit = 0;
+                    switch (ev.code) {
+                        case KEY_UP:    case KEY_W: bit = BTN_UP; break;
+                        case KEY_DOWN:  case KEY_S: bit = BTN_DOWN; break;
+                        case KEY_LEFT:  case KEY_A: bit = BTN_LEFT; break;
+                        case KEY_RIGHT: case KEY_D: bit = BTN_RIGHT; break;
+                        case KEY_Z: case KEY_SPACE: case KEY_J: bit = BTN_A; break;
+                        case KEY_X: case KEY_LEFTCTRL: case KEY_K: bit = BTN_B; break;
+                        case KEY_ENTER: case KEY_KPENTER: bit = BTN_START; break;
+                        case KEY_RIGHTSHIFT: case KEY_TAB: bit = BTN_SELECT; break;
+                        default: break;
+                    }
+                    if (bit) {
+                        if (ev.value) g_kbd_mask |= bit;
+                        else g_kbd_mask &= ~bit;
+                    }
                 }
-                if (bit) {
-                    if (ev.value) g_kbd_mask |= bit;
-                    else g_kbd_mask &= ~bit;
+            } else {
+                if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                    close(g_kbd_fds[i]); g_kbd_fds[i] = -1; g_kbd_ev[i] = -1;
                 }
+                break;
             }
         }
     }
@@ -640,7 +685,14 @@ void osd_getinput(void)
     /* 3. USB/BT Gamepad */
     if (g_js_fd >= 0) {
         struct js_event je;
-        while (read(g_js_fd, &je, sizeof(je)) == (ssize_t)sizeof(je)) {
+        for (;;) {
+            ssize_t n = read(g_js_fd, &je, sizeof(je));
+            if (n != (ssize_t)sizeof(je)) {
+                if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                    close(g_js_fd); g_js_fd = -1;
+                }
+                break;
+            }
             uint8_t t = je.type & ~JS_EVENT_INIT;
             if (t == JS_EVENT_AXIS) {
                 if (je.number == 0 || je.number == 6) {

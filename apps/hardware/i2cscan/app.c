@@ -5,7 +5,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
-#include "../../sdk/hanos_sdk.h"
+#include "hanos_sdk.h"
 
 typedef struct {
     const hanos_sdk_t *sdk;

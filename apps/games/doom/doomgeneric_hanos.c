@@ -38,12 +38,13 @@ static int       g_tx = 0, g_ty = 0;
 static bool      g_tdown = false;
 
 static int       g_kbd_fds[4] = {-1, -1, -1, -1};
-static int       g_kbd_cnt = 0;
+static int       g_kbd_ev[4]  = {-1, -1, -1, -1};
 static int       g_mouse_fds[4] = {-1, -1, -1, -1};
-static int       g_mouse_cnt = 0;
+static int       g_mouse_ev[4]  = {-1, -1, -1, -1};
 static int       g_mouse_btns = 0;
 static int       g_js_fd = -1;
 static uint64_t  g_t0_ms = 0;
+static uint64_t  g_last_scan_ms = 0;
 
 /* Key event FIFO for DG_GetKey */
 #define KEYQ_SZ 64
@@ -242,39 +243,96 @@ static void poll_inputs(void)
         }
     }
 
-    /* 2. USB / Bluetooth Keyboard */
-    for (int i = 0; i < g_kbd_cnt; i++) {
+    /* Live BT/USB Hotplug rescan every 1.2s (catches Pebble K380s / BT gamepad reconnects) */
+    uint64_t t_now = now_ms();
+    if (g_last_scan_ms == 0 || (t_now - g_last_scan_ms) >= 1200ULL) {
+        g_last_scan_ms = t_now;
+        for (int idx = 1; idx <= 15; idx++) {
+            bool already = false;
+            for (int k = 0; k < 4; k++) {
+                if ((g_kbd_fds[k] >= 0 && g_kbd_ev[k] == idx) ||
+                    (g_mouse_fds[k] >= 0 && g_mouse_ev[k] == idx)) { already = true; break; }
+            }
+            if (already) continue;
+            char p[32];
+            snprintf(p, sizeof(p), "/dev/input/event%d", idx);
+            int fd = open(p, O_RDONLY | O_NONBLOCK);
+            if (fd < 0) continue;
+            unsigned long evb[2] = {0}, relb[2] = {0};
+            unsigned long kb[(KEY_MAX / (8 * sizeof(unsigned long))) + 2];
+            memset(kb, 0, sizeof(kb));
+            bool used = false;
+            if (ioctl(fd, EVIOCGBIT(0, sizeof(evb)), evb) >= 0) {
+                if (test_bit_ul(evb, EV_REL) &&
+                    ioctl(fd, EVIOCGBIT(EV_REL, sizeof(relb)), relb) >= 0 &&
+                    test_bit_ul(relb, REL_X) && test_bit_ul(relb, REL_Y)) {
+                    for (int s = 0; s < 4; s++) {
+                        if (g_mouse_fds[s] < 0) { g_mouse_fds[s] = fd; g_mouse_ev[s] = idx; used = true; break; }
+                    }
+                } else if (test_bit_ul(evb, EV_KEY) &&
+                           ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
+                           test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
+                    for (int s = 0; s < 4; s++) {
+                        if (g_kbd_fds[s] < 0) { g_kbd_fds[s] = fd; g_kbd_ev[s] = idx; used = true; break; }
+                    }
+                }
+            }
+            if (!used) close(fd);
+        }
+        if (g_js_fd < 0) g_js_fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
+    }
+
+    /* 2. USB / Bluetooth Keyboard (auto-drops stale fd on disconnect) */
+    for (int i = 0; i < 4; i++) {
+        if (g_kbd_fds[i] < 0) continue;
         struct input_event ev;
-        while (read(g_kbd_fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-            if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
-                unsigned char dk = map_linux_key(ev.code);
-                if (dk) push_doom_key(ev.value, dk);
+        for (;;) {
+            ssize_t n = read(g_kbd_fds[i], &ev, sizeof(ev));
+            if (n == (ssize_t)sizeof(ev)) {
+                if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
+                    unsigned char dk = map_linux_key(ev.code);
+                    if (dk) push_doom_key(ev.value, dk);
+                }
+            } else {
+                if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                    close(g_kbd_fds[i]); g_kbd_fds[i] = -1; g_kbd_ev[i] = -1;
+                }
+                break;
             }
         }
     }
 
     /* 3. USB Mouse (smooth FPS turning via REL_X + Left=FIRE + Right=USE) */
-    if (g_mouse_cnt > 0) {
+    {
         int dx = 0;
         bool m_changed = false;
-        for (int i = 0; i < g_mouse_cnt; i++) {
+        for (int i = 0; i < 4; i++) {
+            if (g_mouse_fds[i] < 0) continue;
             struct input_event ev;
-            while (read(g_mouse_fds[i], &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-                if (ev.type == EV_REL && ev.code == REL_X) {
-                    dx += ev.value;
-                    m_changed = true;
-                } else if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
-                    if (ev.code == BTN_LEFT) {
-                        if (ev.value) g_mouse_btns |= 1; else g_mouse_btns &= ~1;
-                        push_doom_key(ev.value, KEY_FIRE);
+            for (;;) {
+                ssize_t n = read(g_mouse_fds[i], &ev, sizeof(ev));
+                if (n == (ssize_t)sizeof(ev)) {
+                    if (ev.type == EV_REL && ev.code == REL_X) {
+                        dx += ev.value;
                         m_changed = true;
-                    } else if (ev.code == BTN_RIGHT) {
-                        if (ev.value) g_mouse_btns |= 2; else g_mouse_btns &= ~2;
-                        push_doom_key(ev.value, KEY_USE);
-                        m_changed = true;
-                    } else if (ev.code == BTN_MIDDLE) {
-                        push_doom_key(ev.value, KEY_ENTER);
+                    } else if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
+                        if (ev.code == BTN_LEFT) {
+                            if (ev.value) g_mouse_btns |= 1; else g_mouse_btns &= ~1;
+                            push_doom_key(ev.value, KEY_FIRE);
+                            m_changed = true;
+                        } else if (ev.code == BTN_RIGHT) {
+                            if (ev.value) g_mouse_btns |= 2; else g_mouse_btns &= ~2;
+                            push_doom_key(ev.value, KEY_USE);
+                            m_changed = true;
+                        } else if (ev.code == BTN_MIDDLE) {
+                            push_doom_key(ev.value, KEY_ENTER);
+                        }
                     }
+                } else {
+                    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                        close(g_mouse_fds[i]); g_mouse_fds[i] = -1; g_mouse_ev[i] = -1;
+                    }
+                    break;
                 }
             }
         }
@@ -293,7 +351,14 @@ static void poll_inputs(void)
     if (g_js_fd >= 0) {
         static int ax = 0, ay = 0;
         struct js_event je;
-        while (read(g_js_fd, &je, sizeof(je)) == (ssize_t)sizeof(je)) {
+        for (;;) {
+            ssize_t n = read(g_js_fd, &je, sizeof(je));
+            if (n != (ssize_t)sizeof(je)) {
+                if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                    close(g_js_fd); g_js_fd = -1;
+                }
+                break;
+            }
             uint8_t t = je.type & ~JS_EVENT_INIT;
             if (t == JS_EVENT_AXIS) {
                 if (je.number == 0 || je.number == 6) {
@@ -357,33 +422,8 @@ void DG_Init(void)
         if (ioctl(g_touch_fd, EVIOCGABS(ABS_Y), &ay) == 0 && ay.maximum > 0) g_abs_max_y = ay.maximum;
     }
 
-    for (int i = 1; i <= 15; i++) {
-        char p[32];
-        snprintf(p, sizeof(p), "/dev/input/event%d", i);
-        int fd = open(p, O_RDONLY | O_NONBLOCK);
-        if (fd < 0) continue;
-        unsigned long evb[2] = {0};
-        unsigned long relb[2] = {0};
-        unsigned long kb[(KEY_MAX / (8 * sizeof(unsigned long))) + 2];
-        memset(kb, 0, sizeof(kb));
-        bool used = false;
-        if (ioctl(fd, EVIOCGBIT(0, sizeof(evb)), evb) >= 0) {
-            if (test_bit_ul(evb, EV_REL) && g_mouse_cnt < 4 &&
-                ioctl(fd, EVIOCGBIT(EV_REL, sizeof(relb)), relb) >= 0 &&
-                test_bit_ul(relb, REL_X) && test_bit_ul(relb, REL_Y)) {
-                g_mouse_fds[g_mouse_cnt++] = fd;
-                used = true;
-            } else if (test_bit_ul(evb, EV_KEY) && g_kbd_cnt < 4 &&
-                       ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(kb)), kb) >= 0 &&
-                       test_bit_ul(kb, KEY_A) && test_bit_ul(kb, KEY_ENTER)) {
-                g_kbd_fds[g_kbd_cnt++] = fd;
-                used = true;
-            }
-        }
-        if (!used) close(fd);
-    }
-
-    g_js_fd = open("/dev/input/js0", O_RDONLY | O_NONBLOCK);
+    g_last_scan_ms = 0;
+    poll_inputs();
 }
 
 void DG_DrawFrame(void)
