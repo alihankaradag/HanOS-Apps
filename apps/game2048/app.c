@@ -50,17 +50,17 @@ static uint32_t tile_color(int v)
 {
     switch (v) {
         case 0:    return 0x1A151C;
-        case 2:    return 0x332936;
-        case 4:    return 0x4C3629;
-        case 8:    return 0xB45309;
-        case 16:   return 0xC2410C;
-        case 32:   return 0xB91C1C;
-        case 64:   return 0xDC2626;
-        case 128:  return 0xCA8A04;
-        case 256:  return 0xD97706;
-        case 512:  return 0x059669;
-        case 1024: return 0x0284C7;
-        default:   return 0x9333EA; /* 2048+ */
+        case 2:    return 0x2563EB; /* Vivid Blue */
+        case 4:    return 0x0D9488; /* Teal */
+        case 8:    return 0xD97706; /* Amber */
+        case 16:   return 0xEA580C; /* Bright Orange */
+        case 32:   return 0xE11D48; /* Rose Red */
+        case 64:   return 0xDC2626; /* Crimson */
+        case 128:  return 0xCA8A04; /* Rich Gold */
+        case 256:  return 0x65A30D; /* Lime Green */
+        case 512:  return 0x059669; /* Emerald */
+        case 1024: return 0x0284C7; /* Ocean Sky */
+        default:   return 0x9333EA; /* Royal Purple 2048+ */
     }
 }
 
@@ -127,9 +127,9 @@ static void render_ui(g2048_t *st)
     } else if (st->won) {
         st->sdk->set_label_text(st->status_lbl, "2048 KAZANDIN! Devam edebilirsin");
     } else if (st->js_fd >= 0) {
-        st->sdk->set_label_text(st->status_lbl, "Gamepad Bagli  |  Ok / WASD / D-Pad");
+        st->sdk->set_label_text(st->status_lbl, "Gamepad Bagli  |  Kaydir / Ok / WASD");
     } else {
-        st->sdk->set_label_text(st->status_lbl, "Dokunmatik  |  Ok / WASD  |  Gamepad");
+        st->sdk->set_label_text(st->status_lbl, "Kaydir  |  Ok / WASD  |  Gamepad");
     }
 }
 

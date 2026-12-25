@@ -1,7 +1,7 @@
 {
   "id": "handesk",
-  "name": "HanDesk",
-  "version": "1.0.0",
+  "name": "RemoteDesk",
+  "version": "1.1.0",
   "type": "service",
   "category": "Remote",
   "entry": "app.so",

@@ -4,9 +4,23 @@
     "repo":  "alihankaradag/HanOS-Apps",
     "apps":  [
                  {
+                     "id":  "doom",
+                     "name":  "DOOM",
+                     "version":  "1.0.0",
+                     "type":  "fullscreen",
+                     "category":  "Game",
+                     "icon":  "play",
+                     "color":  "0xB91C1C",
+                     "min_abi":  1,
+                     "size_kb":  1921,
+                     "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with on-screen Touch Pad, USB/BT Keyboard & Gamepad.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap",
+                     "sha256":  "db46307a82ee275225bf720f83e4e35ba5d5457e44bfa68ebc72e89efc3bbee6"
+                 },
+                 {
                      "id":  "game2048",
                      "name":  "2048",
-                     "version":  "1.0.0",
+                     "version":  "1.1.0",
                      "type":  "plugin",
                      "category":  "Game",
                      "icon":  "play",
@@ -15,26 +29,12 @@
                      "size_kb":  6,
                      "description":  "Obsidian & Gold 2048 puzzle with Touch, Keyboard (Arrows/WASD) and USB/BT Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/game2048.hap",
-                     "sha256":  "5c2f6b9b86ebfb5da15ff69ee5f66851fe6b9f3e0f5966f0787c3147b02d314f"
-                 },
-                 {
-                     "id":  "hancalc",
-                     "name":  "HanCalc",
-                     "version":  "1.0.0",
-                     "type":  "plugin",
-                     "category":  "Utility",
-                     "icon":  "calc",
-                     "color":  "0xB45309",
-                     "min_abi":  1,
-                     "size_kb":  6,
-                     "description":  "Fast Obsidian & Crimson calculator plugin for HanOS.",
-                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hancalc.hap",
-                     "sha256":  "5f4fab6011b83ad943b5bb542ef04eaa31f6ce8bc1770560173c813d1edd2270"
+                     "sha256":  "2d48eebb4e03daa64b7ea8b65f731a5fadabb20b1fa00b25c668426af402e9e2"
                  },
                  {
                      "id":  "handesk",
-                     "name":  "HanDesk",
-                     "version":  "1.0.0",
+                     "name":  "RemoteDesk",
+                     "version":  "1.1.0",
                      "type":  "service",
                      "category":  "Remote",
                      "icon":  "desk",
@@ -43,12 +43,12 @@
                      "size_kb":  10,
                      "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "e3f20da03029f959377a708f3cb6b9d8bb111d0eead9a4c7445112f828f46520"
+                     "sha256":  "61c9c27e9aa037e4d9731f107291f6a5777df6ef447101170842244332042bde"
                  },
                  {
                      "id":  "hanled",
-                     "name":  "HanLED",
-                     "version":  "1.0.0",
+                     "name":  "LED Control",
+                     "version":  "1.1.0",
                      "type":  "plugin",
                      "category":  "Hardware",
                      "icon":  "led",
@@ -57,7 +57,7 @@
                      "size_kb":  4,
                      "description":  "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap",
-                     "sha256":  "a266de6859973f5559f5d9695ffbc5943310338671fcecd0f4eeacbe0f6f653e"
+                     "sha256":  "bd107edab074b09f661da6a1b106af5b183bd2dbd324bfbab924d45d8369b6d2"
                  },
                  {
                      "id":  "i2cscan",
@@ -71,7 +71,7 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "2e9a7bef920f025b374736cfabf375acdc17a6aa51c888b944d90f24070ff2e8"
+                     "sha256":  "37d8b7d350eb5abc41298c3dde026e914e49e4aac17858c7b784568c2f5ee0f6"
                  }
              ]
 }
