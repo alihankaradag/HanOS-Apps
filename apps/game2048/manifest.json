@@ -1,0 +1,14 @@
+{
+  "id": "game2048",
+  "name": "2048",
+  "version": "1.0.0",
+  "type": "plugin",
+  "category": "Game",
+  "entry": "app.so",
+  "icon": "play",
+  "color": "0xD97706",
+  "min_abi": 1,
+  "width": 328,
+  "height": 392,
+  "description": "Obsidian & Gold 2048 puzzle with Touch, Keyboard (Arrows/WASD) and USB/BT Gamepad support."
+}
