@@ -265,28 +265,18 @@ static int es_upd(int fd, uint8_t reg, uint8_t m, uint8_t v) { uint8_t c = 0; if
 static void *audio_thread_fn(void *arg)
 {
     (void)arg;
+    int16_t mono[320];
     int16_t stereo[320 * 2];
-    int16_t last_s = 0;
     while (g_aud_run && g_aud_fd >= 0) {
-        uint32_t avail = g_rb_w - g_rb_r;
-        /* Keep latency tight (< ~80 ms) if video got ahead */
-        if (avail > 1600U) {
-            g_rb_r = g_rb_w - 640U;
-            avail = 640U;
-        }
-        for (int i = 0; i < 320; i++) {
-            int16_t s = 0;
-            if (g_rb_r != g_rb_w) {
-                s = g_aud_rb[g_rb_r & AUD_RB_MASK];
-                g_rb_r++;
-                last_s = s;
-            } else {
-                /* Gentle decay to 0 on brief underrun -> avoids clicks/pops */
-                last_s = (int16_t)((last_s * 7) / 8);
-                s = last_s;
+        if (g_audio_cb) {
+            g_audio_cb(mono, 320);
+            for (int i = 0; i < 320; i++) {
+                int16_t s = mono[i];
+                stereo[i * 2]     = s;
+                stereo[i * 2 + 1] = s;
             }
-            stereo[i * 2]     = s;
-            stereo[i * 2 + 1] = s;
+        } else {
+            memset(stereo, 0, sizeof(stereo));
         }
         struct hanos_audio_buf req;
         req.data_ptr = (uint64_t)(uintptr_t)stereo;
@@ -638,22 +628,6 @@ static void vid_blit_fn(bitmap_t *bmp, int n, rect_t *r)
                 prev_sy = sy;
             }
         }
-    }
-
-    if (g_audio_cb && g_aud_run) {
-        /* Exact 16000/60 = 266.67 samples/frame (266,267,267 pattern) -> zero pitch drift */
-        static int frac = 0;
-        int nsamp = 266 + ((frac < 2) ? 1 : 0);
-        frac = (frac + 1) % 3;
-        g_audio_cb(g_aud_mono, nsamp);
-        uint32_t w = g_rb_w;
-        for (int i = 0; i < nsamp; i++) {
-            /* Gentle 44% gain avoids 8-bit square-wave speaker clipping */
-            int32_t s = ((int32_t)g_aud_mono[i] * 7) >> 4;
-            g_aud_rb[w & AUD_RB_MASK] = (int16_t)s;
-            w++;
-        }
-        g_rb_w = w;
     }
 }
 
