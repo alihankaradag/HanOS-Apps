@@ -89,6 +89,20 @@ foreach ($mf in (Get-ChildItem (Join-Path $Root "apps") -Recurse -Filter "manife
         Get-ChildItem -Path $dir.FullName -Filter "*.nes" | ForEach-Object { Copy-Item $_.FullName (Join-Path $stage $_.Name) }
     }
 
+    $gbC = Join-Path $dir.FullName "gb_hanos.c"
+    if (Test-Path $gbC) {
+        $pgbDir = Join-Path $Root "third_party\peanut_gb"
+        $apuC = Join-Path $pgbDir "minigb_apu.c"
+        $outGb = Join-Path $stage "gb"
+        $gbArgs = @("cc", "-target", "riscv32-linux-musl", "-mcpu=$Cpu", "-O3", "-fomit-frame-pointer", "-dynamic",
+                    "-Wl,--dynamic-linker=/lib/ld-musl-riscv32-sf.so.1", "-s",
+                    "-DAUDIO_SAMPLE_RATE=16000", "-DMINIGB_APU_AUDIO_FORMAT_S16SYS", "-Wno-everything",
+                    "-I", $pgbDir, $apuC, $gbC, "-lpthread", "-lm", "-o", $outGb)
+        & $Zig @gbArgs
+        if ($LASTEXITCODE -ne 0) { throw "Failed building Game Boy emulator" }
+        Get-ChildItem -Path (Join-Path $dir.FullName "*") -Include "*.gb","*.gbc" -File | ForEach-Object { Copy-Item $_.FullName (Join-Path $stage $_.Name) }
+    }
+
     $hapPath = Join-Path $DistDir "$id.hap"
     if (Test-Path $hapPath) { Remove-Item -Force $hapPath }
 

@@ -62,6 +62,7 @@ static const char INDEX_HTML[] =
 "<div class='bar'><div class='brand'><span>HAN</span>DESK &bull; ESP32-S31 Linux</div>"
 "<div class='stat' id='stat'>Disconnected</div><div style='display:flex;gap:6px;align-items:center'>"
 "<select id='qual'><option value='1'>Full 800x480</option><option value='2' selected>Fast 400x240</option></select>"
+"<button class='sec' onclick='window.open(\"http://\"+location.hostname+\":8088\",\"_blank\")'>Web Drop (:8088)</button>"
 "<button class='sec' onclick='sendEv(4,0,0,27,0)'>ESC</button>"
 "<button class='sec' onclick='paused=!paused;this.textContent=paused?\"Resume\":\"Pause\"'>Pause</button>"
 "</div></div>"

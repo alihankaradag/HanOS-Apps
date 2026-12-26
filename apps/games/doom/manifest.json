@@ -1,7 +1,7 @@
 {
   "id": "doom",
   "name": "DOOM",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "type": "fullscreen",
   "category": "Game",
   "entry": "doom",
@@ -10,5 +10,5 @@
   "min_abi": 1,
   "width": 640,
   "height": 400,
-  "description": "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with on-screen Touch Pad, USB/BT Keyboard & Gamepad."
+  "description": "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with modern Xbox twin-stick FPS controls, Touch Pad & USB/BT Keyboard."
 }

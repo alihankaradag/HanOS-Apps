@@ -1,0 +1,14 @@
+{
+  "id": "minesweeper",
+  "name": "Minesweeper",
+  "version": "1.0.0",
+  "type": "plugin",
+  "category": "Game",
+  "entry": "app.so",
+  "icon": "minesweeper",
+  "color": "0x334155",
+  "min_abi": 1,
+  "width": 352,
+  "height": 398,
+  "description": "Classic 9x9 Windows-style Minesweeper with first-click safety, flood-fill reveal, Flag mode, mine counter & timer."
+}

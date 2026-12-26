@@ -355,44 +355,145 @@ static void poll_inputs(void)
         }
     }
 
-    /* 4. USB / Bluetooth Gamepad (/dev/input/js0) */
+    /* 4. USB / Bluetooth Gamepad (/dev/input/js0) — Modern Twin-Stick FPS Controls */
     if (g_js_fd >= 0) {
-        static int ax = 0, ay = 0;
+        static int mapped_fd = -1;
+        static uint8_t axmap[ABS_CNT];
+        static uint16_t btnmap[KEY_MAX - BTN_MISC + 1];
+        static int lx = 0, ly = 0, hx = 0, hy = 0;
+        static int rx_val = 0;
+        static int rt_down = 0, lt_down = 0;
+        static int cur_wpn = 2;
+        static uint64_t last_rx_ms = 0;
+
+        if (mapped_fd != g_js_fd) {
+            memset(axmap, 0, sizeof(axmap));
+            memset(btnmap, 0, sizeof(btnmap));
+            if (ioctl(g_js_fd, JSIOCGAXMAP, axmap) < 0) {
+                axmap[0] = ABS_X; axmap[1] = ABS_Y; axmap[2] = ABS_Z;
+                axmap[3] = ABS_RX; axmap[4] = ABS_RY; axmap[5] = ABS_RZ;
+                axmap[6] = ABS_HAT0X; axmap[7] = ABS_HAT0Y;
+            }
+            ioctl(g_js_fd, JSIOCGBTNMAP, btnmap);
+            mapped_fd = g_js_fd;
+            lx = ly = hx = hy = rx_val = rt_down = lt_down = 0;
+        }
+
         struct js_event je;
         for (;;) {
             ssize_t n = read(g_js_fd, &je, sizeof(je));
             if (n != (ssize_t)sizeof(je)) {
                 if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
-                    close(g_js_fd); g_js_fd = -1;
+                    close(g_js_fd); g_js_fd = -1; mapped_fd = -1; rx_val = 0;
                 }
                 break;
             }
+            bool is_init = (je.type & JS_EVENT_INIT) != 0;
             uint8_t t = je.type & ~JS_EVENT_INIT;
-            if (t == JS_EVENT_AXIS) {
-                if (je.number == 0 || je.number == 6) {
-                    int nx = (je.value < -14000) ? -1 : ((je.value > 14000) ? 1 : 0);
-                    if (nx != ax) {
-                        if (ax == -1) push_doom_key(0, KEY_LEFTARROW);
-                        if (ax ==  1) push_doom_key(0, KEY_RIGHTARROW);
-                        if (nx == -1) push_doom_key(1, KEY_LEFTARROW);
-                        if (nx ==  1) push_doom_key(1, KEY_RIGHTARROW);
-                        ax = nx;
+            if (t == JS_EVENT_AXIS && je.number < ABS_CNT) {
+                uint8_t ac = axmap[je.number];
+                if (ac == ABS_X) {
+                    int nx = (je.value < -12000) ? -1 : ((je.value > 12000) ? 1 : 0);
+                    if (nx != lx) {
+                        if (lx == -1) push_doom_key(0, KEY_STRAFE_L);
+                        if (lx ==  1) push_doom_key(0, KEY_STRAFE_R);
+                        if (nx == -1) push_doom_key(1, KEY_STRAFE_L);
+                        if (nx ==  1) push_doom_key(1, KEY_STRAFE_R);
+                        lx = nx;
                     }
-                } else if (je.number == 1 || je.number == 7) {
-                    int ny = (je.value < -14000) ? -1 : ((je.value > 14000) ? 1 : 0);
-                    if (ny != ay) {
-                        if (ay == -1) push_doom_key(0, KEY_UPARROW);
-                        if (ay ==  1) push_doom_key(0, KEY_DOWNARROW);
+                } else if (ac == ABS_Y) {
+                    int ny = (je.value < -12000) ? -1 : ((je.value > 12000) ? 1 : 0);
+                    if (ny != ly) {
+                        if (ly == -1) push_doom_key(0, KEY_UPARROW);
+                        if (ly ==  1) push_doom_key(0, KEY_DOWNARROW);
                         if (ny == -1) push_doom_key(1, KEY_UPARROW);
                         if (ny ==  1) push_doom_key(1, KEY_DOWNARROW);
-                        ay = ny;
+                        ly = ny;
+                    }
+                } else if (ac == ABS_HAT0X) {
+                    int nx = (je.value < -12000) ? -1 : ((je.value > 12000) ? 1 : 0);
+                    if (nx != hx) {
+                        if (hx == -1) push_doom_key(0, KEY_LEFTARROW);
+                        if (hx ==  1) push_doom_key(0, KEY_RIGHTARROW);
+                        if (nx == -1) push_doom_key(1, KEY_LEFTARROW);
+                        if (nx ==  1) push_doom_key(1, KEY_RIGHTARROW);
+                        hx = nx;
+                    }
+                } else if (ac == ABS_HAT0Y) {
+                    int ny = (je.value < -12000) ? -1 : ((je.value > 12000) ? 1 : 0);
+                    if (ny != hy) {
+                        if (hy == -1) push_doom_key(0, KEY_UPARROW);
+                        if (hy ==  1) push_doom_key(0, KEY_DOWNARROW);
+                        if (ny == -1) push_doom_key(1, KEY_UPARROW);
+                        if (ny ==  1) push_doom_key(1, KEY_DOWNARROW);
+                        hy = ny;
+                    }
+                } else if (ac == ABS_Z || ac == ABS_RX) {
+                    /* Right Stick X on Xbox BLE (ABS_Z) or USB xpad (ABS_RX) */
+                    /* Distinguish analog LT (ABS_Z when ABS_RX also exists) vs Right Stick X */
+                    bool has_rx = false;
+                    for (int k = 0; k < 16; k++) if (axmap[k] == ABS_RX) has_rx = true;
+                    if (ac == ABS_RX || !has_rx) {
+                        rx_val = is_init ? 0 : je.value;
+                    } else if (!is_init) {
+                        int d = (je.value > 2000) ? 1 : 0;
+                        if (d != lt_down) { lt_down = d; push_doom_key(d, KEY_RSHIFT); }
+                    }
+                } else if (ac == ABS_GAS || ac == ABS_RZ) {
+                    /* Right Trigger (RT) -> FIRE (unless ABS_RZ is Right Stick Y on BLE) */
+                    bool has_gas = false;
+                    for (int k = 0; k < 16; k++) if (axmap[k] == ABS_GAS) has_gas = true;
+                    if ((ac == ABS_GAS || !has_gas) && !is_init) {
+                        int d = (je.value > 2000) ? 1 : 0;
+                        if (d != rt_down) { rt_down = d; push_doom_key(d, KEY_FIRE); }
+                    }
+                } else if (ac == ABS_BRAKE) {
+                    /* Left Trigger (LT) -> RUN */
+                    if (!is_init) {
+                        int d = (je.value > 2000) ? 1 : 0;
+                        if (d != lt_down) { lt_down = d; push_doom_key(d, KEY_RSHIFT); }
                     }
                 }
-            } else if (t == JS_EVENT_BUTTON) {
-                if (je.number == 0) push_doom_key(je.value, KEY_FIRE);
-                else if (je.number == 1 || je.number == 2) push_doom_key(je.value, KEY_USE);
-                else if (je.number == 7) push_doom_key(je.value, KEY_ENTER);
-                else if (je.number == 6) push_doom_key(je.value, KEY_ESCAPE);
+            } else if (t == JS_EVENT_BUTTON && !is_init) {
+                uint16_t bc = (je.number < (KEY_MAX - BTN_MISC + 1)) ? btnmap[je.number] : 0;
+                if (bc == BTN_SOUTH || bc == BTN_A || (!bc && je.number == 0)) {
+                    push_doom_key(je.value, KEY_FIRE);
+                } else if (bc == BTN_EAST || bc == BTN_B || bc == BTN_WEST || bc == BTN_X || (!bc && (je.number == 1 || je.number == 2))) {
+                    push_doom_key(je.value, KEY_USE);
+                } else if (bc == BTN_NORTH || bc == BTN_Y || (!bc && je.number == 3)) {
+                    push_doom_key(je.value, KEY_TAB);
+                } else if (bc == BTN_TL || (!bc && je.number == 4)) {
+                    if (je.value) {
+                        cur_wpn--; if (cur_wpn < 1) cur_wpn = 7;
+                        push_doom_key(1, (unsigned char)('0' + cur_wpn));
+                        push_doom_key(0, (unsigned char)('0' + cur_wpn));
+                    }
+                } else if (bc == BTN_TR || (!bc && je.number == 5)) {
+                    if (je.value) {
+                        cur_wpn++; if (cur_wpn > 7) cur_wpn = 1;
+                        push_doom_key(1, (unsigned char)('0' + cur_wpn));
+                        push_doom_key(0, (unsigned char)('0' + cur_wpn));
+                    }
+                } else if (bc == BTN_START || (!bc && je.number == 7)) {
+                    push_doom_key(je.value, KEY_ENTER);
+                } else if (bc == BTN_SELECT || bc == BTN_BACK || (!bc && je.number == 6)) {
+                    push_doom_key(je.value, KEY_ESCAPE);
+                }
+            }
+        }
+
+        /* Continuous smooth FPS camera turning from Right Stick X */
+        if (rx_val < -5000 || rx_val > 5000) {
+            uint64_t now = now_ms();
+            if (now - last_rx_ms >= 22ULL) {
+                last_rx_ms = now;
+                event_t mev;
+                mev.type = ev_mouse;
+                mev.data1 = g_mouse_btns;
+                mev.data2 = (rx_val / 280);
+                mev.data3 = 0;
+                mev.data4 = 0;
+                D_PostEvent(&mev);
             }
         }
     }
