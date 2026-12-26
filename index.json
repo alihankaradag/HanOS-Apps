@@ -16,7 +16,7 @@
                      "size_kb":  1900,
                      "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with on-screen Touch Pad, USB/BT Keyboard & Gamepad.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap",
-                     "sha256":  "2f6cd2cac66b05bde4d3048e4383759e4f09aab3b40488bcedbb6860c8114ec4"
+                     "sha256":  "08617193b46901d47937e43e13467a21bcca33bbe7c05dda6b72e04df8001e71"
                  },
                  {
                      "id":  "game2048",
@@ -31,12 +31,12 @@
                      "size_kb":  6,
                      "description":  "Obsidian & Gold 2048 puzzle with Touch, Keyboard (Arrows/WASD) and USB/BT Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/game2048.hap",
-                     "sha256":  "5ebc893cbafbe3af233c3f4f20ff1ec499a8d06e129f5f76ec2e5bd4ce31b8b6"
+                     "sha256":  "86be00528980d255b6579a0efc0507261bad6cbb297b1c5d3d157bb15e97c37d"
                  },
                  {
                      "id":  "nes",
                      "name":  "NES",
-                     "version":  "1.0.4",
+                     "version":  "1.0.5",
                      "type":  "fullscreen",
                      "category":  "Game",
                      "icon":  "nes",
@@ -46,7 +46,7 @@
                      "size_kb":  108,
                      "description":  "60 FPS Nintendo NES emulator with 8-bit ES8389 sound, Touch/Keyboard/Gamepad controls & built-in .nes ROM selector (/root/Games/NES).",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/nes.hap",
-                     "sha256":  "54180d355c9542f00a368b4b0cd5e496474d1bb8b1a3747e77648cb8c56ea759"
+                     "sha256":  "c2091ca705dd48bc65ea958187ad69a68eb365f982e4eaaf9fea3a1a79ab47a0"
                  },
                  {
                      "id":  "tetris",
@@ -61,7 +61,7 @@
                      "size_kb":  7,
                      "description":  "Classic falling-blocks puzzle with ghost piece, Next preview, high score, Touch, USB/BT Keyboard & Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/tetris.hap",
-                     "sha256":  "91a0f6c80fa7005038bc6eb465224f6e467827629a1d9bf5ee9b2c7e8d956133"
+                     "sha256":  "722e5cd198c8648e0120bf57f1a0aba2befe70f30b23d906a761d1daf1e92e2c"
                  },
                  {
                      "id":  "hanled",
@@ -76,7 +76,7 @@
                      "size_kb":  4,
                      "description":  "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap",
-                     "sha256":  "c1c49b551421c69b073f6f8aff11791f623a6196cdd75b5de7a47062b7c22c94"
+                     "sha256":  "b03a8497cfa5b261f7f293be70fcae275df1a150d380b6c99a80d13d14232de4"
                  },
                  {
                      "id":  "i2cscan",
@@ -91,7 +91,7 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "e00f8b18d7f6e0dacf4efc21560b6e71c2ffe0621919b9c438a983e29fd8c95e"
+                     "sha256":  "a4ea263302c95d35883b7072ff54af1a501e51dddf6d96bf3f79b23a93287eee"
                  },
                  {
                      "id":  "handesk",
@@ -106,7 +106,7 @@
                      "size_kb":  10,
                      "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "98893ed49c087f566f8f1a12c0806c04ffa4a0128ec9c012054a822ead4c40fa"
+                     "sha256":  "715218739f5d7ff6f901342b298c6213dbdcee50a9cfe6fec083b5cc65adb74c"
                  }
              ]
 }
