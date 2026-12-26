@@ -13,10 +13,10 @@
                      "hidden":  false,
                      "color":  "0xB91C1C",
                      "min_abi":  1,
-                     "size_kb":  1899,
+                     "size_kb":  1900,
                      "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V port with on-screen Touch Pad, USB/BT Keyboard & Gamepad.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap",
-                     "sha256":  "b511e4f9c26d361934ac903491889e37a4af332d5ebf5c426810a7233460d798"
+                     "sha256":  "2f6cd2cac66b05bde4d3048e4383759e4f09aab3b40488bcedbb6860c8114ec4"
                  },
                  {
                      "id":  "game2048",
@@ -31,22 +31,22 @@
                      "size_kb":  6,
                      "description":  "Obsidian & Gold 2048 puzzle with Touch, Keyboard (Arrows/WASD) and USB/BT Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/game2048.hap",
-                     "sha256":  "57bbf2c2584efb28ed0d63eab2b0cc4190a8cbeb00d78a0d802b387aa9c483ff"
+                     "sha256":  "5ebc893cbafbe3af233c3f4f20ff1ec499a8d06e129f5f76ec2e5bd4ce31b8b6"
                  },
                  {
                      "id":  "nes",
                      "name":  "NES",
-                     "version":  "1.0.3",
+                     "version":  "1.0.4",
                      "type":  "fullscreen",
                      "category":  "Game",
                      "icon":  "nes",
                      "hidden":  false,
                      "color":  "0xDC2626",
                      "min_abi":  1,
-                     "size_kb":  101,
+                     "size_kb":  108,
                      "description":  "60 FPS Nintendo NES emulator with 8-bit ES8389 sound, Touch/Keyboard/Gamepad controls & built-in .nes ROM selector (/root/Games/NES).",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/nes.hap",
-                     "sha256":  "8d07b9c80b9516e7a19f01bb933fcc37d3d2f4c3b4333686556099a3a8a94984"
+                     "sha256":  "54180d355c9542f00a368b4b0cd5e496474d1bb8b1a3747e77648cb8c56ea759"
                  },
                  {
                      "id":  "tetris",
@@ -61,7 +61,7 @@
                      "size_kb":  7,
                      "description":  "Classic falling-blocks puzzle with ghost piece, Next preview, high score, Touch, USB/BT Keyboard & Gamepad support.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/tetris.hap",
-                     "sha256":  "3bbb0594d8fdcc0a4d4712fa3f6abd5825b0882936d22fe85c6322f0038b4083"
+                     "sha256":  "91a0f6c80fa7005038bc6eb465224f6e467827629a1d9bf5ee9b2c7e8d956133"
                  },
                  {
                      "id":  "hanled",
@@ -76,7 +76,7 @@
                      "size_kb":  4,
                      "description":  "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap",
-                     "sha256":  "f07d05577f12d5c059dafc3700956a0223e0fab24e8c795b18b74424f2fdfd10"
+                     "sha256":  "c1c49b551421c69b073f6f8aff11791f623a6196cdd75b5de7a47062b7c22c94"
                  },
                  {
                      "id":  "i2cscan",
@@ -91,7 +91,7 @@
                      "size_kb":  3,
                      "description":  "Live /dev/i2c-0 hardware bus scanner with Korvo-1 device ID.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/i2cscan.hap",
-                     "sha256":  "5099cd1a54245abdabb9fc1f80d4551d630a9400dacada45dd77cfb039cda5d4"
+                     "sha256":  "e00f8b18d7f6e0dacf4efc21560b6e71c2ffe0621919b9c438a983e29fd8c95e"
                  },
                  {
                      "id":  "handesk",
@@ -106,7 +106,7 @@
                      "size_kb":  10,
                      "description":  "AnyDesk-style live web remote desktop & mouse/keyboard control over Wi-Fi.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/handesk.hap",
-                     "sha256":  "0ce4ff01fb8ef2e06890281f63ab0fb1291455fc023062514ea6baed9052fb00"
+                     "sha256":  "98893ed49c087f566f8f1a12c0806c04ffa4a0128ec9c012054a822ead4c40fa"
                  }
              ]
 }

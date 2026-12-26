@@ -75,7 +75,7 @@ foreach ($mf in (Get-ChildItem (Join-Path $Root "apps") -Recurse -Filter "manife
         $nfDir = Join-Path $Root "third_party\nofrendo\components\nofrendo"
         $nfSrcs = Get-ChildItem -Path $nfDir -Recurse -Filter "*.c" | ForEach-Object { $_.FullName }
         $outNes = Join-Path $stage "nes"
-        $nfArgs = @("cc", "-target", "riscv32-linux-musl", "-mcpu=$Cpu", "-Os", "-dynamic",
+        $nfArgs = @("cc", "-target", "riscv32-linux-musl", "-mcpu=$Cpu", "-O3", "-fomit-frame-pointer", "-dynamic",
                     "-Wl,--dynamic-linker=/lib/ld-musl-riscv32-sf.so.1", "-s",
                     "-DNES_VISIBLE_HEIGHT=240", "-Wno-everything",
                     "-I", $nfDir,

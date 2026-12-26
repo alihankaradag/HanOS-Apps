@@ -468,17 +468,28 @@ static int pick_rom_interactive(char *out_path, size_t out_sz)
     }
 
     int sel = 0;
-    for (;;) {
-        fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(10, 8, 12));
-        fb_fill_rect(24, 16, FB_W - 25, 62, rgb565(185, 28, 28));
-        fb_draw_text_center(FB_W / 2, 39, "HANOS RETRO NES - SELECT ROM", 0xFFFF, 2);
+    int max_show = cnt < 6 ? cnt : 6;
+    int js_ay_latch = 0;
 
-        if (cnt == 0) {
-            fb_draw_text_center(FB_W / 2, 200, "NO .NES ROMS FOUND", rgb565(245, 158, 11), 2);
-            fb_draw_text_center(FB_W / 2, 244, "DROP .NES FILES TO /ROOT/GAMES/NES", 0xFFFF, 2);
-        } else {
-            int max_show = cnt < 6 ? cnt : 6;
+    /* Draw static chrome ONCE (eliminates full-screen flicker!) */
+    fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(10, 8, 12));
+    fb_fill_rect(24, 16, FB_W - 25, 62, rgb565(185, 28, 28));
+    fb_draw_text_center(FB_W / 2, 39, "HANOS RETRO NES - SELECT ROM", 0xFFFF, 2);
+    if (cnt == 0) {
+        fb_draw_text_center(FB_W / 2, 200, "NO .NES ROMS FOUND", rgb565(245, 158, 11), 2);
+        fb_draw_text_center(FB_W / 2, 244, "DROP .NES FILES TO /ROOT/GAMES/NES", 0xFFFF, 2);
+    }
+    fb_fill_rect(48, 412, 560, 464, rgb565(24, 19, 28));
+    fb_draw_text(62, 431, "TAP / ARROWS / XBOX PAD + A", rgb565(180, 180, 190), 2);
+    fb_fill_rect(610, 412, 752, 464, rgb565(185, 28, 28));
+    fb_draw_text_center(681, 438, "EXIT", 0xFFFF, 2);
+
+    int prev_sel = -1;
+    for (;;) {
+        /* Redraw only changed ROM rows -> zero flicker, 0% idle GPU/FB traffic */
+        if (cnt > 0 && sel != prev_sel) {
             for (int i = 0; i < max_show; i++) {
+                if (prev_sel >= 0 && i != sel && i != prev_sel) continue;
                 int y1 = 82 + i * 52, y2 = y1 + 42;
                 uint16_t bdr = (i == sel) ? rgb565(245, 158, 11) : rgb565(64, 52, 68);
                 uint16_t bg  = (i == sel) ? rgb565(60, 20, 28)   : rgb565(24, 19, 28);
@@ -486,67 +497,91 @@ static int pick_rom_interactive(char *out_path, size_t out_sz)
                 fb_fill_rect(50, y1 + 2, FB_W - 51, y2 - 2, bg);
                 fb_draw_text(68, y1 + 14, names[i], 0xFFFF, 2);
             }
+            prev_sel = sel;
         }
 
-        fb_fill_rect(48, 412, 560, 464, rgb565(24, 19, 28));
-        fb_draw_text(62, 431, "TAP GAME OR USE ARROWS + ENTER", rgb565(180, 180, 190), 2);
-        fb_fill_rect(610, 412, 752, 464, rgb565(185, 28, 28));
-        fb_draw_text_center(681, 438, "EXIT", 0xFFFF, 2);
-
-        /* Wait for tap / key / gamepad */
-        for (int wait = 0; wait < 200; wait++) {
-            if (g_touch_fd >= 0) {
-                struct input_event ev;
-                while (read(g_touch_fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
-                    if (ev.type == EV_ABS) {
-                        if (ev.code == ABS_X || ev.code == ABS_MT_POSITION_X) g_tx = (ev.value * (FB_W - 1)) / g_abs_max_x;
-                        else if (ev.code == ABS_Y || ev.code == ABS_MT_POSITION_Y) g_ty = (ev.value * (FB_H - 1)) / g_abs_max_y;
-                        else if (ev.code == ABS_MT_TRACKING_ID && ev.value < 0) {
-                            if (g_tx >= 610 && g_ty >= 412) return 0;
-                            for (int i = 0; i < cnt && i < 6; i++) {
-                                if (g_ty >= 82 + i * 52 && g_ty <= 124 + i * 52) {
-                                    snprintf(out_path, out_sz, "%s", paths[i]);
-                                    return 1;
-                                }
-                            }
-                        }
-                    } else if (ev.type == EV_KEY && ev.code == BTN_TOUCH && ev.value == 0) {
+        if (g_touch_fd >= 0) {
+            struct input_event ev;
+            while (read(g_touch_fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+                if (ev.type == EV_ABS) {
+                    if (ev.code == ABS_X || ev.code == ABS_MT_POSITION_X) g_tx = (ev.value * (FB_W - 1)) / g_abs_max_x;
+                    else if (ev.code == ABS_Y || ev.code == ABS_MT_POSITION_Y) g_ty = (ev.value * (FB_H - 1)) / g_abs_max_y;
+                    else if (ev.code == ABS_MT_TRACKING_ID && ev.value < 0) {
                         if (g_tx >= 610 && g_ty >= 412) return 0;
-                        for (int i = 0; i < cnt && i < 6; i++) {
+                        for (int i = 0; i < max_show; i++) {
                             if (g_ty >= 82 + i * 52 && g_ty <= 124 + i * 52) {
                                 snprintf(out_path, out_sz, "%s", paths[i]);
                                 return 1;
                             }
                         }
                     }
-                }
-            }
-            rescan_hotplug_inputs(0);
-            for (int k = 0; k < 4; k++) {
-                if (g_kbd_fds[k] < 0) continue;
-                struct input_event ev;
-                for (;;) {
-                    ssize_t n = read(g_kbd_fds[k], &ev, sizeof(ev));
-                    if (n == (ssize_t)sizeof(ev)) {
-                        if (ev.type == EV_KEY && ev.value == 1) {
-                            if (ev.code == KEY_ESC) return 0;
-                            if (ev.code == KEY_UP && cnt > 0) { sel = (sel + cnt - 1) % cnt; wait = 999; }
-                            if (ev.code == KEY_DOWN && cnt > 0) { sel = (sel + 1) % cnt; wait = 999; }
-                            if ((ev.code == KEY_ENTER || ev.code == KEY_SPACE) && cnt > 0) {
-                                snprintf(out_path, out_sz, "%s", paths[sel]);
-                                return 1;
-                            }
+                } else if (ev.type == EV_KEY && ev.code == BTN_TOUCH && ev.value == 0) {
+                    if (g_tx >= 610 && g_ty >= 412) return 0;
+                    for (int i = 0; i < max_show; i++) {
+                        if (g_ty >= 82 + i * 52 && g_ty <= 124 + i * 52) {
+                            snprintf(out_path, out_sz, "%s", paths[i]);
+                            return 1;
                         }
-                    } else {
-                        if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
-                            close(g_kbd_fds[k]); g_kbd_fds[k] = -1; g_kbd_ev[k] = -1;
-                        }
-                        break;
                     }
                 }
             }
-            usleep(15000);
         }
+        rescan_hotplug_inputs(0);
+        for (int k = 0; k < 4; k++) {
+            if (g_kbd_fds[k] < 0) continue;
+            struct input_event ev;
+            for (;;) {
+                ssize_t n = read(g_kbd_fds[k], &ev, sizeof(ev));
+                if (n == (ssize_t)sizeof(ev)) {
+                    if (ev.type == EV_KEY && ev.value == 1) {
+                        if (ev.code == KEY_ESC) return 0;
+                        if (ev.code == KEY_UP && max_show > 0) sel = (sel + max_show - 1) % max_show;
+                        if (ev.code == KEY_DOWN && max_show > 0) sel = (sel + 1) % max_show;
+                        if ((ev.code == KEY_ENTER || ev.code == KEY_SPACE) && max_show > 0) {
+                            snprintf(out_path, out_sz, "%s", paths[sel]);
+                            return 1;
+                        }
+                    }
+                } else {
+                    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                        close(g_kbd_fds[k]); g_kbd_fds[k] = -1; g_kbd_ev[k] = -1;
+                    }
+                    break;
+                }
+            }
+        }
+        /* Xbox / USB / BT Gamepad navigation in ROM picker */
+        if (g_js_fd >= 0) {
+            struct js_event je;
+            for (;;) {
+                ssize_t n = read(g_js_fd, &je, sizeof(je));
+                if (n != (ssize_t)sizeof(je)) {
+                    if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                        close(g_js_fd); g_js_fd = -1;
+                    }
+                    break;
+                }
+                uint8_t t = je.type & ~JS_EVENT_INIT;
+                if (t == JS_EVENT_AXIS && (je.number == 1 || je.number == 7)) {
+                    if (je.value < -15000 && js_ay_latch != -1 && max_show > 0) {
+                        js_ay_latch = -1;
+                        sel = (sel + max_show - 1) % max_show;
+                    } else if (je.value > 15000 && js_ay_latch != 1 && max_show > 0) {
+                        js_ay_latch = 1;
+                        sel = (sel + 1) % max_show;
+                    } else if (je.value > -7000 && je.value < 7000) {
+                        js_ay_latch = 0;
+                    }
+                } else if (t == JS_EVENT_BUTTON && je.value == 1) {
+                    if ((je.number == 0 || je.number == 7) && max_show > 0) {
+                        snprintf(out_path, out_sz, "%s", paths[sel]);
+                        return 1;
+                    }
+                    if (je.number == 6) return 0;
+                }
+            }
+        }
+        usleep(16000);
     }
 }
 
@@ -556,9 +591,16 @@ char *osd_getromdata(void) { return (char *)g_rom_data; }
 static void *timer_thread_fn(void *arg)
 {
     (void)arg;
-    uint32_t period_us = (g_tmr_hz > 0) ? (1000000U / (uint32_t)g_tmr_hz) : 16667U;
+    long period_ns = (g_tmr_hz > 0) ? (1000000000L / g_tmr_hz) : 16666667L;
+    struct timespec next_ts;
+    clock_gettime(CLOCK_MONOTONIC, &next_ts);
     while (g_tmr_run) {
-        usleep(period_us);
+        next_ts.tv_nsec += period_ns;
+        while (next_ts.tv_nsec >= 1000000000L) {
+            next_ts.tv_nsec -= 1000000000L;
+            next_ts.tv_sec++;
+        }
+        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_ts, NULL);
         if (g_tmr_fn) g_tmr_fn();
     }
     return NULL;
@@ -615,18 +657,25 @@ static void vid_blit_fn(bitmap_t *bmp, int n, rect_t *r)
 {
     (void)n; (void)r;
     if (g_fb && bmp) {
-        /* Blit full 224 visible NES lines (8..231) cleanly into 512x428 RGB565 */
+        /* Fast L1-cached row buffer: zero PSRAM read-back, unrolled palette lookup -> 512x428 */
+        uint32_t row_buf[256];
+        const uint32_t *pal = g_pal_pair;
         int prev_sy = -1;
+        uint16_t *fb_row = g_fb + VIEW_Y * g_fb_stride_px + VIEW_X;
         for (int dy = 0; dy < VIEW_H; dy++) {
             int sy = g_y_lut[dy];
-            uint32_t *dst = (uint32_t *)(g_fb + (VIEW_Y + dy) * g_fb_stride_px + VIEW_X);
-            if (sy == prev_sy && dy > 0) {
-                memcpy(dst, g_fb + (VIEW_Y + dy - 1) * g_fb_stride_px + VIEW_X, VIEW_W * 2);
-            } else {
+            if (sy != prev_sy) {
                 const uint8_t *srow = bmp->line[sy];
-                for (int x = 0; x < 256; x++) dst[x] = g_pal_pair[srow[x]];
+                for (int x = 0; x < 256; x += 4) {
+                    row_buf[x]     = pal[srow[x]];
+                    row_buf[x + 1] = pal[srow[x + 1]];
+                    row_buf[x + 2] = pal[srow[x + 2]];
+                    row_buf[x + 3] = pal[srow[x + 3]];
+                }
                 prev_sy = sy;
             }
+            memcpy(fb_row, row_buf, VIEW_W * 2);
+            fb_row += g_fb_stride_px;
         }
     }
 }
@@ -738,14 +787,15 @@ void osd_getinput(void)
                 }
             } else if (t == JS_EVENT_BUTTON) {
                 int bit = 0;
-                if (je.number == 0) bit = BTN_A;
-                else if (je.number == 1 || je.number == 2) bit = BTN_B;
+                if (je.number == 0 || je.number == 3) bit = BTN_A;       /* Xbox A / Y = Jump */
+                else if (je.number == 1 || je.number == 2) bit = BTN_B;  /* Xbox B / X = Run/Fire */
                 else if (je.number == 7) bit = BTN_START;
                 else if (je.number == 6) bit = BTN_SELECT;
                 if (bit) {
                     if (je.value) g_js_mask |= bit;
                     else g_js_mask &= ~bit;
                 }
+                if ((g_js_mask & (BTN_START | BTN_SELECT)) == (BTN_START | BTN_SELECT)) clean_exit();
             }
         }
     }
