@@ -263,7 +263,17 @@ static void on_timer(void *ud)
     }
 }
 
-void *hanos_app_init(const hanos_sdk_t *sdk, void *body, void *win_ctx, const char *app_dir)
+uint32_t hanos_plugin_abi(void) { return HANOS_ABI_VERSION; }
+
+void hanos_plugin_key(void *state, uint32_t key)
+{
+    mine_t *st = (mine_t *)state;
+    if (!st) return;
+    if (key == 'r' || key == 'R') reset_game(st);
+    else if (key == 'f' || key == 'F' || key == ' ') on_flag_toggle(st);
+}
+
+void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const char *app_dir)
 {
     (void)win_ctx;
     (void)app_dir;
@@ -319,7 +329,7 @@ void *hanos_app_init(const hanos_sdk_t *sdk, void *body, void *win_ctx, const ch
     return st;
 }
 
-void hanos_app_deinit(void *state)
+void hanos_plugin_close(void *state)
 {
     mine_t *st = (mine_t *)state;
     if (!st) return;
