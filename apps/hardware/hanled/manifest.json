@@ -1,14 +1,14 @@
 {
   "id": "hanled",
   "name": "LED Control",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "plugin",
   "category": "Hardware",
   "entry": "app.so",
   "icon": "led",
   "color": "0xD97706",
   "min_abi": 1,
-  "win_w": 440,
-  "win_h": 290,
-  "description": "WS2812 RGB LED color presets, brightness & kernel trigger controller for Korvo-1."
+  "win_w": 456,
+  "win_h": 318,
+  "description": "WS2812 RGB 24-renk paleti, R/G/B mikser, Gökkuşağı ve kernel tetikleyici. / 24-color RGB palette, R/G/B mixer, Rainbow & kernel triggers."
 }

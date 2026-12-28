@@ -6,6 +6,7 @@
   "category": "Game",
   "entry": "app.so",
   "icon": "2048",
+  "hidden": true,
   "color": "0xD97706",
   "min_abi": 1,
   "width": 328,

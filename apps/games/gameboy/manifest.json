@@ -6,6 +6,7 @@
   "category": "Game",
   "entry": "gb",
   "icon": "gameboy",
+  "hidden": true,
   "color": "0x4F46E5",
   "min_abi": 1,
   "width": 480,
