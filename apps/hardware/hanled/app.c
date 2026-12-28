@@ -218,7 +218,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
             g_pal[i].g = pal[i].g;
             g_pal[i].b = pal[i].b;
             uint32_t hex = ((uint32_t)pal[i].r << 16) | ((uint32_t)pal[i].g << 8) | (uint32_t)pal[i].b;
-            void *b = sdk->make_btn(rbox, "", hex, 49, 28);
+            void *b = sdk->make_btn(rbox, "", hex, 45, 28);
             sdk->add_click_cb(b, pal_cb, &g_pal[i]);
         }
     }
@@ -251,7 +251,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
     for (int i = 0; i < 4; i++) {
         g_brights[i].st = st;
         g_brights[i].bright = brs[i].v;
-        void *b = sdk->make_btn(brow, brs[i].lbl, 0x1E1820, 102, 28);
+        void *b = sdk->make_btn(brow, brs[i].lbl, 0x1E1820, 95, 28);
         sdk->add_click_cb(b, bright_cb, &g_brights[i]);
     }
 
@@ -260,7 +260,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
     sdk->set_pad(trow, 0);
     sdk->set_flex_row(trow, 6);
 
-    void *brb = sdk->make_btn(trow, "Rainbow", 0x9333EA, 102, 28);
+    void *brb = sdk->make_btn(trow, "Rainbow", 0x9333EA, 95, 28);
     sdk->add_click_cb(brb, rainbow_btn_cb, st);
 
     static const struct { const char *lbl; const char *trig; uint32_t col; } trs[3] = {
@@ -272,7 +272,7 @@ void *hanos_plugin_open(const hanos_sdk_t *sdk, void *body, void *win_ctx, const
         g_trigs[i].st = st;
         g_trigs[i].trig = trs[i].trig;
         g_trigs[i].label = trs[i].lbl;
-        void *b = sdk->make_btn(trow, trs[i].lbl, trs[i].col, 102, 28);
+        void *b = sdk->make_btn(trow, trs[i].lbl, trs[i].col, 95, 28);
         sdk->add_click_cb(b, trig_cb, &g_trigs[i]);
     }
 
