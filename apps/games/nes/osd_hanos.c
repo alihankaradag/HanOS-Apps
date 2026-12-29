@@ -51,10 +51,10 @@ struct hanos_audio_buf { uint64_t data_ptr; uint32_t length; uint32_t written; }
 #define FB_W         800
 #define FB_H         480
 #define VIEW_W       512
-#define VIEW_H       428  /* Full 224 visible NTSC/PAL NES lines (8..231) scaled cleanly */
+#define VIEW_H       476  /* Clean full-height 224 visible NTSC/PAL NES lines (no bottom touch bar!) */
 #define VIEW_X       144
 #define VIEW_Y       2
-#define BAR_Y        432
+#define BAR_Y        480
 
 /* Bitmask of NES 8 buttons */
 #define BTN_UP     (1 << 0)
@@ -729,19 +729,13 @@ void osd_getinput(void)
                 g_tdown = (ev.value != 0); chg = 1;
             }
         }
-        if (chg) {
-            int hit = -1;
-            if (g_tdown) {
-                for (int i = 0; i < 9; i++) {
-                    if (g_tx >= g_tbtns[i].x1 && g_tx <= g_tbtns[i].x2 &&
-                        g_ty >= g_tbtns[i].y1 && g_ty <= g_tbtns[i].y2) { hit = i; break; }
-                }
-            }
-            if (hit != g_active_tbtn) {
-                g_active_tbtn = hit;
-                if (hit >= 0 && g_tbtns[hit].is_exit) clean_exit();
-                g_touch_mask = (hit >= 0) ? g_tbtns[hit].mask : 0;
-                draw_touch_bar(g_active_tbtn);
+        if (chg && g_tdown) {
+            /* Clean Fullscreen mode: no bottom touch bar; double-tap top-right corner exits if no keyboard */
+            if (g_tx >= FB_W - 72 && g_ty <= 64) {
+                static uint64_t last_exit_tap = 0;
+                uint64_t now = nes_now_ms();
+                if (last_exit_tap && (now - last_exit_tap) < 500ULL) clean_exit();
+                last_exit_tap = now;
             }
         }
     }
@@ -881,7 +875,6 @@ int osd_init(void)
         fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(9, 7, 9));
         fb_fill_rect(VIEW_X - 2, VIEW_Y - 2, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, rgb565(220, 38, 38));
         fb_fill_rect(VIEW_X, VIEW_Y, VIEW_X + VIEW_W - 1, VIEW_Y + VIEW_H - 1, 0x0000);
-        draw_touch_bar(-1);
     }
     audio_init_hw();
     return 0;

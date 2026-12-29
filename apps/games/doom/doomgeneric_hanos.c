@@ -29,10 +29,11 @@ enum {
 #define FB_W 800
 #define FB_H 480
 #define VIEW_X 80
-#define VIEW_Y 6
+#define VIEW_Y 0
 #define VIEW_W 640
-#define VIEW_H 400
-#define BAR_Y  412
+#define VIEW_H 480
+#define BAR_Y  480
+static int g_doom_y_lut[VIEW_H];
 
 static int       g_fb_fd = -1;
 static uint16_t *g_fb = NULL;
@@ -226,27 +227,13 @@ static void poll_inputs(void)
                 changed = true;
             }
         }
-        if (changed) {
-            int hit = -1;
-            if (g_tdown) {
-                for (int i = 0; i < 8; i++) {
-                    if (g_tx >= g_tbtns[i].x1 && g_tx <= g_tbtns[i].x2 &&
-                        g_ty >= g_tbtns[i].y1 && g_ty <= g_tbtns[i].y2) {
-                        hit = i;
-                        break;
-                    }
-                }
-            }
-            if (hit != g_active_tbtn) {
-                if (g_active_tbtn >= 0 && g_tbtns[g_active_tbtn].key) {
-                    push_doom_key(0, g_tbtns[g_active_tbtn].key);
-                }
-                g_active_tbtn = hit;
-                if (hit >= 0) {
-                    if (g_tbtns[hit].is_exit) clean_exit();
-                    if (g_tbtns[hit].key) push_doom_key(1, g_tbtns[hit].key);
-                }
-                draw_touch_bar(g_active_tbtn);
+        if (changed && g_tdown) {
+            /* Clean Fullscreen mode: no bottom touch bar; double-tap top-right corner exits if no keyboard */
+            if (g_tx >= FB_W - 72 && g_ty <= 64) {
+                static uint64_t last_exit_tap = 0;
+                uint64_t now = now_ms();
+                if (last_exit_tap && (now - last_exit_tap) < 500ULL) clean_exit();
+                last_exit_tap = now;
             }
         }
     }
@@ -517,11 +504,16 @@ void DG_Init(void)
         if (g_fb == MAP_FAILED) g_fb = NULL;
     }
 
+    for (int y = 0; y < VIEW_H; y++) {
+        g_doom_y_lut[y] = (y * 200) / VIEW_H;
+        if (g_doom_y_lut[y] >= 200) g_doom_y_lut[y] = 199;
+    }
+
     if (g_fb) {
         fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(9, 7, 9));
-        fb_fill_rect(VIEW_X - 2, VIEW_Y - 2, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, rgb565(185, 28, 28));
+        fb_fill_rect(VIEW_X - 2, 0, VIEW_X - 1, FB_H - 1, rgb565(185, 28, 28));
+        fb_fill_rect(VIEW_X + VIEW_W, 0, VIEW_X + VIEW_W + 1, FB_H - 1, rgb565(185, 28, 28));
         fb_fill_rect(VIEW_X, VIEW_Y, VIEW_X + VIEW_W - 1, VIEW_Y + VIEW_H - 1, 0x0000);
-        draw_touch_bar(-1);
     }
 
     g_touch_fd = open("/dev/input/event0", O_RDONLY | O_NONBLOCK);
@@ -539,17 +531,14 @@ void DG_DrawFrame(void)
 {
     if (!g_fb || !DG_ScreenBuffer) return;
 
-    /* Zero-conversion 2x RGB565 upscale: DOOM renders natively in -gfxmode rgb565! */
+    /* Zero-conversion full-height 640x480 RGB565 upscale (2x horizontal 32-bit writes + Y LUT) */
     const uint16_t *src = (const uint16_t *)DG_ScreenBuffer;
-    for (int y = 0; y < 200; y++) {
-        uint32_t *dst0 = (uint32_t *)(g_fb + (VIEW_Y + y * 2) * g_fb_stride_px + VIEW_X);
-        uint32_t *dst1 = (uint32_t *)(g_fb + (VIEW_Y + y * 2 + 1) * g_fb_stride_px + VIEW_X);
-        const uint16_t *srow = src + y * 320;
+    for (int dy = 0; dy < VIEW_H; dy++) {
+        uint32_t *dst = (uint32_t *)(g_fb + (VIEW_Y + dy) * g_fb_stride_px + VIEW_X);
+        const uint16_t *srow = src + g_doom_y_lut[dy] * 320;
         for (int x = 0; x < 320; x++) {
             uint32_t p = srow[x];
-            uint32_t pair = p | (p << 16);
-            dst0[x] = pair;
-            dst1[x] = pair;
+            dst[x] = p | (p << 16);
         }
     }
     poll_inputs();
