@@ -201,7 +201,7 @@ static bool test_bit_ul(const unsigned long *arr, int bit)
 static void clean_exit(void)
 {
     I_ShutdownSound();
-    exit(0);
+    _exit(0);
 }
 
 static void poll_inputs(void)
@@ -278,6 +278,8 @@ static void poll_inputs(void)
     }
 
     /* 2. USB / Bluetooth Keyboard (auto-drops stale fd on disconnect) */
+    static bool g_alt_held = false;
+    static uint64_t g_last_esc_ms = 0;
     for (int i = 0; i < 4; i++) {
         if (g_kbd_fds[i] < 0) continue;
         struct input_event ev;
@@ -285,6 +287,13 @@ static void poll_inputs(void)
             ssize_t n = read(g_kbd_fds[i], &ev, sizeof(ev));
             if (n == (ssize_t)sizeof(ev)) {
                 if (ev.type == EV_KEY && (ev.value == 0 || ev.value == 1)) {
+                    if (ev.code == KEY_LEFTALT || ev.code == KEY_RIGHTALT) g_alt_held = (ev.value != 0);
+                    if (g_alt_held && ev.code == KEY_F4 && ev.value == 1) clean_exit();
+                    if (ev.code == KEY_ESC && ev.value == 1) {
+                        uint64_t now = now_ms();
+                        if (g_last_esc_ms && (now - g_last_esc_ms) < 450ULL) clean_exit();
+                        g_last_esc_ms = now;
+                    }
                     unsigned char dk = map_linux_key(ev.code);
                     if (dk) push_doom_key(ev.value, dk);
                 }
@@ -461,9 +470,15 @@ static void poll_inputs(void)
                         push_doom_key(1, (unsigned char)('0' + cur_wpn));
                         push_doom_key(0, (unsigned char)('0' + cur_wpn));
                     }
-                } else if (bc == BTN_START || (!bc && je.number == 7)) {
+                }
+                static bool st_h = false, sel_h = false;
+                if (bc == BTN_START || (!bc && je.number == 7)) {
+                    st_h = (je.value != 0);
+                    if (st_h && sel_h) clean_exit();
                     push_doom_key(je.value, KEY_ENTER);
                 } else if (bc == BTN_SELECT || bc == BTN_BACK || (!bc && je.number == 6)) {
+                    sel_h = (je.value != 0);
+                    if (st_h && sel_h) clean_exit();
                     push_doom_key(je.value, KEY_ESCAPE);
                 }
             }
