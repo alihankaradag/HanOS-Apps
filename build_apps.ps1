@@ -108,16 +108,20 @@ foreach ($mf in (Get-ChildItem (Join-Path $Root "apps") -Recurse -Filter "manife
 
     # Create standard gzip-compressed tar archive (.hap) using Python (guaranteed POSIX tar + LF-clean)
     python -c "
-import tarfile, os
+import tarfile, gzip, os
 stage = r'$stage'
 out = r'$hapPath'
-with tarfile.open(out, 'w:gz', format=tarfile.USTAR_FORMAT) as tf:
-    for fn in sorted(os.listdir(stage)):
-        full = os.path.join(stage, fn)
-        ti = tf.gettarinfo(full, arcname=fn)
-        ti.mode = 0o755 if (fn.endswith('.so') or not '.' in fn) else 0o644
-        with open(full, 'rb') as f:
-            tf.addfile(ti, f)
+with open(out, 'wb') as raw_f:
+    with gzip.GzipFile(filename='', mode='wb', fileobj=raw_f, mtime=0) as gz:
+        with tarfile.open(fileobj=gz, mode='w', format=tarfile.USTAR_FORMAT) as tf:
+            for fn in sorted(os.listdir(stage)):
+                full = os.path.join(stage, fn)
+                ti = tf.gettarinfo(full, arcname=fn)
+                ti.mtime = 0
+                ti.uid = 0; ti.gid = 0; ti.uname = 'root'; ti.gname = 'root'
+                ti.mode = 0o755 if (fn.endswith('.so') or not '.' in fn) else 0o644
+                with open(full, 'rb') as f:
+                    tf.addfile(ti, f)
 "
     if ($LASTEXITCODE -ne 0) { throw "Failed packaging $hapPath" }
 
@@ -137,7 +141,7 @@ with tarfile.open(out, 'w:gz', format=tarfile.USTAR_FORMAT) as tf:
         min_abi     = [int]$meta.min_abi
         size_kb     = $sizeKb
         description = $meta.description
-        url         = "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/$id.hap"
+        url         = "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/$id.hap?v=$($sha.Substring(0,8))"
         sha256      = $sha
     }
 }
