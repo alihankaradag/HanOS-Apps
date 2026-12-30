@@ -6,7 +6,7 @@
                  {
                      "id":  "doom",
                      "name":  "DOOM",
-                     "version":  "1.1.9",
+                     "version":  "1.2.0",
                      "type":  "fullscreen",
                      "category":  "Game",
                      "icon":  "doom",
@@ -14,9 +14,9 @@
                      "color":  "0xB91C1C",
                      "min_abi":  1,
                      "size_kb":  1900,
-                     "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V fullscreen port with Keyboard, Mouse & Xbox twin-stick FPS controls.",
-                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap?v=c5cd3648",
-                     "sha256":  "c5cd36484c9dd79d950fb3bc7ae4af04d326c16e56b84d29653e1ddf94f76d36"
+                     "description":  "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V 800x480 PPA-accelerated fullscreen port with Keyboard, Mouse & Xbox twin-stick FPS controls.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/doom.hap?v=c71af984",
+                     "sha256":  "c71af9848e755ee99e2d30138a55dcfb3c23e26d21d6d2106ed4e8531ac769af"
                  },
                  {
                      "id":  "game2048",
@@ -51,7 +51,7 @@
                  {
                      "id":  "minesweeper",
                      "name":  "Minesweeper",
-                     "version":  "1.0.0",
+                     "version":  "1.0.1",
                      "type":  "plugin",
                      "category":  "Game",
                      "icon":  "minesweeper",
@@ -59,24 +59,24 @@
                      "color":  "0x334155",
                      "min_abi":  1,
                      "size_kb":  4,
-                     "description":  "Classic 9x9 Windows-style Minesweeper with first-click safety, flood-fill reveal, Flag mode, mine counter & timer.",
-                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/minesweeper.hap?v=2c4f00a4",
-                     "sha256":  "2c4f00a431dd9e41ac6c6dfba0dbdea2df31c2b5f7edfc7a5ac1bad039573ccd"
+                     "description":  "Classic 9x9 Minesweeper with first-click safety, flood-fill reveal, Flag mode, mine counter & timer.",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/minesweeper.hap?v=1e38fa69",
+                     "sha256":  "1e38fa69727c19b8a07a3b2c728427fa4586e010dd64dc48c17d20ed14edaf81"
                  },
                  {
                      "id":  "nes",
                      "name":  "NES",
-                     "version":  "1.0.6",
+                     "version":  "1.1.0",
                      "type":  "fullscreen",
                      "category":  "Game",
                      "icon":  "nes",
                      "hidden":  false,
                      "color":  "0xDC2626",
                      "min_abi":  1,
-                     "size_kb":  107,
-                     "description":  "60 FPS fullscreen Nintendo NES emulator with 8-bit ES8389 sound, Keyboard & 2-Player Gamepad controls & built-in .nes ROM selector (/root/Games/NES).",
-                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/nes.hap?v=f0238eca",
-                     "sha256":  "f0238eca1c7319b0903461ff9eaa1e93b168342e8dbe47763620fab50abf9a48"
+                     "size_kb":  108,
+                     "description":  "60 FPS 800x480 PPA-accelerated fullscreen Nintendo NES emulator with 8-bit ES8389 sound, Keyboard & 2-Player Gamepad controls & built-in .nes ROM selector (/root/Games/NES).",
+                     "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/nes.hap?v=babf8f0b",
+                     "sha256":  "babf8f0b1d58155660e498832ce40b7a7fcdf301c6127bef1c3b2ddd538ea8c3"
                  },
                  {
                      "id":  "tetris",
@@ -104,7 +104,7 @@
                      "color":  "0xD97706",
                      "min_abi":  1,
                      "size_kb":  5,
-                     "description":  "WS2812 RGB 24-renk paleti, R/G/B mikser, GÃ¶kkuÅŸaÄŸÄ± ve kernel tetikleyici. / 24-color RGB palette, R/G/B mixer, Rainbow & kernel triggers.",
+                     "description":  "WS2812 RGB 24-renk paleti, R/G/B mikser, Gökkuşağı ve kernel tetikleyici. / 24-color RGB palette, R/G/B mixer, Rainbow & kernel triggers.",
                      "url":  "https://raw.githubusercontent.com/alihankaradag/HanOS-Apps/main/dist/hanled.hap?v=60915350",
                      "sha256":  "609153505c3d574a483edcb9ff3b65feffbb77fe882b234f01dab0f8e9863388"
                  },

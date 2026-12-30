@@ -71,6 +71,22 @@ static uint16_t *g_fb = NULL;
 static int       g_fb_stride_px = FB_W;
 static size_t    g_fb_size = 0;
 
+/* ESP32-S31 PPA SRM hardware scaler (/dev/hanos_ppa) -> true 800x476 edge-to-edge fullscreen! */
+#define HANOS_PPA_MAGIC 'H'
+struct hanos_ppa_info {
+    uint32_t ppa_date, fb_phys, fb_w, fb_h, buf_size, buf_phys;
+};
+struct hanos_ppa_srm_req {
+    uint16_t src_w, src_h, src_stride_px, dst_x, dst_y, scale_x_q4, scale_y_q4, flags;
+    uint32_t src_offset_bytes, elapsed_us;
+};
+#define HANOS_PPA_IOC_INFO   _IOR(HANOS_PPA_MAGIC, 1, struct hanos_ppa_info)
+#define HANOS_PPA_IOC_SRM_FB _IOWR(HANOS_PPA_MAGIC, 4, struct hanos_ppa_srm_req)
+
+static int       g_ppa_fd = -1;
+static uint16_t *g_ppa_stage = NULL;
+static int       g_ppa_srm_ok = 0;
+
 static int       g_touch_fd = -1;
 static int       g_abs_max_x = FB_W - 1;
 static int       g_abs_max_y = FB_H - 1;
@@ -676,27 +692,55 @@ static void vid_free_fn(int n, rect_t *r)
 static void vid_blit_fn(bitmap_t *bmp, int n, rect_t *r)
 {
     (void)n; (void)r;
-    if (g_fb && bmp) {
-        /* Fast L1-cached row buffer: zero PSRAM read-back, unrolled palette lookup -> 512x428 */
-        uint32_t row_buf[256];
+    if (!g_fb || !bmp) return;
+
+    if (g_ppa_srm_ok && g_ppa_stage) {
+        /* Convert 256x224 visible NES frame into cached PPA staging -> hardware SRM 800x476! */
         const uint32_t *pal = g_pal_pair;
-        int prev_sy = -1;
-        uint16_t *fb_row = g_fb + VIEW_Y * g_fb_stride_px + VIEW_X;
-        for (int dy = 0; dy < VIEW_H; dy++) {
-            int sy = g_y_lut[dy];
-            if (sy != prev_sy) {
-                const uint8_t *srow = bmp->line[sy];
-                for (int x = 0; x < 256; x += 4) {
-                    row_buf[x]     = pal[srow[x]];
-                    row_buf[x + 1] = pal[srow[x + 1]];
-                    row_buf[x + 2] = pal[srow[x + 2]];
-                    row_buf[x + 3] = pal[srow[x + 3]];
-                }
-                prev_sy = sy;
+        uint16_t *dst = g_ppa_stage;
+        for (int sy = 8; sy < 232; sy++) {
+            const uint8_t *srow = bmp->line[sy];
+            for (int x = 0; x < 256; x += 4) {
+                dst[x]     = (uint16_t)pal[srow[x]];
+                dst[x + 1] = (uint16_t)pal[srow[x + 1]];
+                dst[x + 2] = (uint16_t)pal[srow[x + 2]];
+                dst[x + 3] = (uint16_t)pal[srow[x + 3]];
             }
-            memcpy(fb_row, row_buf, VIEW_W * 2);
-            fb_row += g_fb_stride_px;
+            dst += 256;
         }
+        struct hanos_ppa_srm_req sr;
+        memset(&sr, 0, sizeof(sr));
+        sr.src_w = 256;
+        sr.src_h = 224;
+        sr.src_stride_px = 256;
+        sr.dst_x = 0;
+        sr.dst_y = 2;
+        sr.scale_x_q4 = 0x32; /* 3.125x -> 800px EXACT! */
+        sr.scale_y_q4 = 0x22; /* 2.125x -> 476px EXACT! */
+        if (ioctl(g_ppa_fd, HANOS_PPA_IOC_SRM_FB, &sr) == 0)
+            return;
+        g_ppa_srm_ok = 0; /* fallback seamlessly if older driver */
+    }
+
+    /* Fast L1-cached row buffer: zero PSRAM read-back, unrolled palette lookup -> 512x476 */
+    uint32_t row_buf[256];
+    const uint32_t *pal = g_pal_pair;
+    int prev_sy = -1;
+    uint16_t *fb_row = g_fb + VIEW_Y * g_fb_stride_px + VIEW_X;
+    for (int dy = 0; dy < VIEW_H; dy++) {
+        int sy = g_y_lut[dy];
+        if (sy != prev_sy) {
+            const uint8_t *srow = bmp->line[sy];
+            for (int x = 0; x < 256; x += 4) {
+                row_buf[x]     = pal[srow[x]];
+                row_buf[x + 1] = pal[srow[x + 1]];
+                row_buf[x + 2] = pal[srow[x + 2]];
+                row_buf[x + 3] = pal[srow[x + 3]];
+            }
+            prev_sy = sy;
+        }
+        memcpy(fb_row, row_buf, VIEW_W * 2);
+        fb_row += g_fb_stride_px;
     }
 }
 
@@ -871,10 +915,29 @@ int osd_init(void)
         g_y_lut[dy] = 8 + (dy * 224) / VIEW_H;
         if (g_y_lut[dy] >= NES_VISIBLE_HEIGHT) g_y_lut[dy] = NES_VISIBLE_HEIGHT - 1;
     }
+    /* Probe /dev/hanos_ppa for PPA SRM 800x476 edge-to-edge fullscreen scaling */
+    if (g_ppa_fd < 0) {
+        g_ppa_fd = open("/dev/hanos_ppa", O_RDWR);
+        if (g_ppa_fd >= 0) {
+            struct hanos_ppa_info pi;
+            memset(&pi, 0, sizeof(pi));
+            if (ioctl(g_ppa_fd, HANOS_PPA_IOC_INFO, &pi) == 0 && pi.buf_size >= (uint32_t)(256 * 224 * 2)) {
+                void *m = mmap(NULL, pi.buf_size, PROT_READ | PROT_WRITE, MAP_SHARED, g_ppa_fd, 0);
+                if (m != MAP_FAILED) {
+                    g_ppa_stage = (uint16_t *)m;
+                    g_ppa_srm_ok = 1;
+                }
+            }
+            if (!g_ppa_srm_ok) { close(g_ppa_fd); g_ppa_fd = -1; }
+        }
+    }
+
     if (g_fb) {
         fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(9, 7, 9));
-        fb_fill_rect(VIEW_X - 2, VIEW_Y - 2, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, rgb565(220, 38, 38));
-        fb_fill_rect(VIEW_X, VIEW_Y, VIEW_X + VIEW_W - 1, VIEW_Y + VIEW_H - 1, 0x0000);
+        if (!g_ppa_srm_ok) {
+            fb_fill_rect(VIEW_X - 2, VIEW_Y - 2, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, rgb565(220, 38, 38));
+            fb_fill_rect(VIEW_X, VIEW_Y, VIEW_X + VIEW_W - 1, VIEW_Y + VIEW_H - 1, 0x0000);
+        }
     }
     audio_init_hw();
     return 0;

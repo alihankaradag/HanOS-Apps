@@ -20,7 +20,7 @@ foreach ($mf in (Get-ChildItem (Join-Path $Root "apps") -Recurse -Filter "manife
     $dir = $mf.Directory
     $manifestPath = $mf.FullName
 
-    $meta = Get-Content -Raw $manifestPath | ConvertFrom-Json
+    $meta = Get-Content -Raw -Encoding UTF8 $manifestPath | ConvertFrom-Json
     $id = $meta.id
     Write-Host "Building HanOS App: $($meta.name) ($id v$($meta.version))..." -ForegroundColor Cyan
 

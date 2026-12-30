@@ -40,6 +40,23 @@ static uint16_t *g_fb = NULL;
 static int       g_fb_stride_px = FB_W;
 static size_t    g_fb_size = 0;
 
+/* ESP32-S31 PPA SRM hardware scaler (/dev/hanos_ppa) -> true 800x475 fullscreen! */
+#define HANOS_PPA_MAGIC 'H'
+struct hanos_ppa_info {
+    uint32_t ppa_date, fb_phys, fb_w, fb_h, buf_size, buf_phys;
+};
+struct hanos_ppa_srm_req {
+    uint16_t src_w, src_h, src_stride_px, dst_x, dst_y, scale_x_q4, scale_y_q4, flags;
+    uint32_t src_offset_bytes, elapsed_us;
+};
+#define HANOS_PPA_IOC_INFO   _IOR(HANOS_PPA_MAGIC, 1, struct hanos_ppa_info)
+#define HANOS_PPA_IOC_SRM_FB _IOWR(HANOS_PPA_MAGIC, 4, struct hanos_ppa_srm_req)
+
+static int       g_ppa_fd = -1;
+static uint16_t *g_ppa_stage = NULL;
+static size_t    g_ppa_stage_sz = 0;
+static bool      g_ppa_srm_ok = false;
+
 static int       g_touch_fd = -1;
 static int       g_abs_max_x = FB_W - 1;
 static int       g_abs_max_y = FB_H - 1;
@@ -524,11 +541,29 @@ void DG_Init(void)
         if (g_doom_y_lut[y] >= 200) g_doom_y_lut[y] = 199;
     }
 
+    /* Probe /dev/hanos_ppa for 256KB staging + PPA SRM 800x475 hardware fullscreen scaling */
+    g_ppa_fd = open("/dev/hanos_ppa", O_RDWR);
+    if (g_ppa_fd >= 0) {
+        struct hanos_ppa_info pi;
+        memset(&pi, 0, sizeof(pi));
+        if (ioctl(g_ppa_fd, HANOS_PPA_IOC_INFO, &pi) == 0 && pi.buf_size >= (uint32_t)(320 * 200 * 2)) {
+            void *m = mmap(NULL, pi.buf_size, PROT_READ | PROT_WRITE, MAP_SHARED, g_ppa_fd, 0);
+            if (m != MAP_FAILED) {
+                g_ppa_stage = (uint16_t *)m;
+                g_ppa_stage_sz = pi.buf_size;
+                g_ppa_srm_ok = true;
+            }
+        }
+        if (!g_ppa_srm_ok) { close(g_ppa_fd); g_ppa_fd = -1; }
+    }
+
     if (g_fb) {
         fb_fill_rect(0, 0, FB_W - 1, FB_H - 1, rgb565(9, 7, 9));
-        fb_fill_rect(VIEW_X - 2, 0, VIEW_X - 1, FB_H - 1, rgb565(185, 28, 28));
-        fb_fill_rect(VIEW_X + VIEW_W, 0, VIEW_X + VIEW_W + 1, FB_H - 1, rgb565(185, 28, 28));
-        fb_fill_rect(VIEW_X, VIEW_Y, VIEW_X + VIEW_W - 1, VIEW_Y + VIEW_H - 1, 0x0000);
+        if (!g_ppa_srm_ok) {
+            fb_fill_rect(VIEW_X - 2, 0, VIEW_X - 1, FB_H - 1, rgb565(185, 28, 28));
+            fb_fill_rect(VIEW_X + VIEW_W, 0, VIEW_X + VIEW_W + 1, FB_H - 1, rgb565(185, 28, 28));
+            fb_fill_rect(VIEW_X, VIEW_Y, VIEW_X + VIEW_W - 1, VIEW_Y + VIEW_H - 1, 0x0000);
+        }
     }
 
     g_touch_fd = open("/dev/input/event0", O_RDONLY | O_NONBLOCK);
@@ -546,14 +581,32 @@ void DG_DrawFrame(void)
 {
     if (!g_fb || !DG_ScreenBuffer) return;
 
-    /* Zero-conversion full-height 640x480 RGB565 upscale (2x horizontal 32-bit writes + Y LUT) */
-    const uint16_t *src = (const uint16_t *)DG_ScreenBuffer;
-    for (int dy = 0; dy < VIEW_H; dy++) {
-        uint32_t *dst = (uint32_t *)(g_fb + (VIEW_Y + dy) * g_fb_stride_px + VIEW_X);
-        const uint16_t *srow = src + g_doom_y_lut[dy] * 320;
-        for (int x = 0; x < 320; x++) {
-            uint32_t p = srow[x];
-            dst[x] = p | (p << 16);
+    if (g_ppa_srm_ok && g_ppa_stage) {
+        /* ESP32-S31 PPA SRM hardware 800x475 fullscreen upscale (320x200 * 2.5 x 2.375) */
+        memcpy(g_ppa_stage, DG_ScreenBuffer, 320 * 200 * 2);
+        struct hanos_ppa_srm_req sr;
+        memset(&sr, 0, sizeof(sr));
+        sr.src_w = 320;
+        sr.src_h = 200;
+        sr.src_stride_px = 320;
+        sr.dst_x = 0;
+        sr.dst_y = 2;
+        sr.scale_x_q4 = 0x28; /* 2.500x -> 800px exact */
+        sr.scale_y_q4 = 0x26; /* 2.375x -> 475px */
+        if (ioctl(g_ppa_fd, HANOS_PPA_IOC_SRM_FB, &sr) != 0) {
+            g_ppa_srm_ok = false; /* fallback seamlessly if older driver */
+        }
+    }
+    if (!g_ppa_srm_ok) {
+        /* Zero-conversion full-height 640x480 RGB565 upscale (2x horizontal 32-bit writes + Y LUT) */
+        const uint16_t *src = (const uint16_t *)DG_ScreenBuffer;
+        for (int dy = 0; dy < VIEW_H; dy++) {
+            uint32_t *dst = (uint32_t *)(g_fb + (VIEW_Y + dy) * g_fb_stride_px + VIEW_X);
+            const uint16_t *srow = src + g_doom_y_lut[dy] * 320;
+            for (int x = 0; x < 320; x++) {
+                uint32_t p = srow[x];
+                dst[x] = p | (p << 16);
+            }
         }
     }
     poll_inputs();

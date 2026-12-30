@@ -1,14 +1,14 @@
 {
   "id": "doom",
   "name": "DOOM",
-  "version": "1.1.9",
+  "version": "1.2.0",
   "type": "fullscreen",
   "category": "Game",
   "entry": "doom",
   "icon": "doom",
   "color": "0xB91C1C",
   "min_abi": 1,
-  "width": 640,
+  "width": 800,
   "height": 480,
-  "description": "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V fullscreen port with Keyboard, Mouse & Xbox twin-stick FPS controls."
+  "description": "Classic 1993 DOOM Shareware (Episode 1) native ESP32-S31 RISC-V 800x480 PPA-accelerated fullscreen port with Keyboard, Mouse & Xbox twin-stick FPS controls."
 }
